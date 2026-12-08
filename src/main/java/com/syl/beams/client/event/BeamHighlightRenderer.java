@@ -112,7 +112,7 @@ public final class BeamHighlightRenderer {
             end = SableRayCompat.toRenderSpace(level, beamPos, partialTick, end);
         }
 
-        BeamGeometry.Corners corners = BeamGeometry.computeCorners(start, end, OUTLINE_SCALE);
+        BeamGeometry.Corners corners = BeamGeometry.computeCorners(start, end, targeted.material.width(), OUTLINE_SCALE);
         if (corners == null) return;
 
         Vec3 cam = event.getCamera().getPosition();

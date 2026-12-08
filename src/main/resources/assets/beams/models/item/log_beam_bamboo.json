@@ -1,0 +1,7 @@
+{
+  "parent": "beams:item/log_beam",
+  "textures": {
+    "side": "minecraft:block/bamboo_block",
+    "end": "minecraft:block/bamboo_block_top"
+  }
+}

@@ -7,12 +7,11 @@ import com.syl.beams.compat.sable.SableCompat;
 import com.syl.beams.compat.sable.SableRayCompat;
 import com.syl.beams.registry.BeamsItems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -46,7 +45,7 @@ public final class BeamBreakHandler {
 
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent event) {
-        if (!(event.getLevel() instanceof Level level) || level.isClientSide) return;
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
         if (!(event.getPlayer() instanceof ServerPlayer sp)) return;
         if (!(event.getState().getBlock() instanceof BeamAnchorBlock)) return;
 
@@ -58,7 +57,7 @@ public final class BeamBreakHandler {
         }
     }
 
-    public static Outcome breakOneLinkAt(ServerPlayer sp, Level level, BlockPos pos) {
+    public static Outcome breakOneLinkAt(ServerPlayer sp, ServerLevel level, BlockPos pos) {
         if (!(level.getBlockState(pos).getBlock() instanceof BeamAnchorBlock)) {
             return Outcome.NOT_APPLICABLE;
         }
@@ -86,18 +85,17 @@ public final class BeamBreakHandler {
             }
         }
 
-        BeamBlockEntity.BeamLink target = BeamAnchorBlock.findTargetedLink(pos, be, localOrigin, localEnd);
+        BeamBlockEntity.BeamLink target = BeamAnchorBlock.findTargetedLink(be, localOrigin, localEnd);
         if (target == null) {
             return Outcome.NOT_APPLICABLE;
         }
 
+        BeamAnchorBlock.spawnBreakParticles(level, target);
         level.playSound(null, pos, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 1.0F, 1.0F);
 
         if (!sp.hasInfiniteMaterials()) {
-            Item item = BeamsItems.getBeamItem(target.woodType);
-            if (item != null) {
-                Block.popResource(level, pos, new ItemStack(item, BeamBlockEntity.itemCountFor(level, target)));
-            }
+            Block.popResource(level, pos, new ItemStack(BeamsItems.getBeamItem(target.material),
+                    BeamBlockEntity.itemCountFor(level, target)));
         }
 
         if (target.partnerPos != null

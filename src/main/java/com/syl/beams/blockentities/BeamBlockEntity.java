@@ -1,5 +1,6 @@
 package com.syl.beams.blockentities;
 
+import com.syl.beams.items.BeamMaterial;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -92,35 +93,35 @@ public class BeamBlockEntity extends BlockEntity {
         public @Nullable Vec3 otherVec;
         public @Nullable BlockPos partnerPos;
         public int partnerLinkId;
-        public String woodType;
+        public final BeamMaterial material;
 
         public long placedAt;
 
         BeamLink(int id, boolean isStart, Vec3 selfVec, @Nullable Vec3 otherVec,
-                 @Nullable BlockPos partnerPos, int partnerLinkId, String woodType, long placedAt) {
+                 @Nullable BlockPos partnerPos, int partnerLinkId, BeamMaterial material, long placedAt) {
             this.id = id;
             this.isStart = isStart;
             this.selfVec = selfVec;
             this.otherVec = otherVec;
             this.partnerPos = partnerPos;
             this.partnerLinkId = partnerLinkId;
-            this.woodType = woodType;
+            this.material = material;
             this.placedAt = placedAt;
         }
     }
 
-    public int addStartLink(Vec3 selfVec, String woodType) {
+    public int addStartLink(Vec3 selfVec, BeamMaterial material) {
         int id = nextId++;
-        links.add(new BeamLink(id, true, selfVec, null, null, -1, woodType, 0L));
+        links.add(new BeamLink(id, true, selfVec, null, null, -1, material, 0L));
         setChanged();
         syncToClient();
         onTopologyChanged();
         return id;
     }
 
-    public int addEndLink(Vec3 selfVec, Vec3 otherVec, BlockPos partnerPos, int partnerLinkId, String woodType) {
+    public int addEndLink(Vec3 selfVec, Vec3 otherVec, BlockPos partnerPos, int partnerLinkId, BeamMaterial material) {
         int id = nextId++;
-        links.add(new BeamLink(id, false, selfVec, otherVec, partnerPos, partnerLinkId, woodType, 0L));
+        links.add(new BeamLink(id, false, selfVec, otherVec, partnerPos, partnerLinkId, material, 0L));
         setChanged();
         syncToClient();
         onTopologyChanged();
@@ -210,7 +211,7 @@ public class BeamBlockEntity extends BlockEntity {
         AABB box = null;
         for (BeamLink link : links) {
             if (!link.isStart || link.otherVec == null) continue;
-            AABB linkBox = new AABB(link.selfVec, link.otherVec).inflate(BOUNDS_PADDING);
+            AABB linkBox = new AABB(link.selfVec, link.otherVec).inflate(Math.max(BOUNDS_PADDING, link.material.width()));
             box = (box == null) ? linkBox : box.minmax(linkBox);
         }
         if (box == null) {
@@ -233,7 +234,8 @@ public class BeamBlockEntity extends BlockEntity {
             if (link.otherVec != null) writeVec3(lt, "other", link.otherVec);
             if (link.partnerPos != null) lt.put("partner", NbtUtils.writeBlockPos(link.partnerPos));
             lt.putInt("partnerLinkId", link.partnerLinkId);
-            lt.putString("wood", link.woodType);
+            lt.putString("wood", link.material.woodType());
+            if (link.material.log()) lt.putBoolean("log", true);
             lt.putLong("placedAt", link.placedAt);
             list.add(lt);
         }
@@ -255,10 +257,8 @@ public class BeamBlockEntity extends BlockEntity {
                 Vec3 other        = lt.contains("other") ? readVec3(lt, "other", null) : null;
                 BlockPos partner  = lt.contains("partner") ? NbtUtils.readBlockPos(lt, "partner").orElse(null) : null;
                 int partnerLinkId = lt.getInt("partnerLinkId");
-                String wood       = lt.getString("wood");
-                if (wood.isEmpty()) wood = "oak";
                 long placedAt     = lt.contains("placedAt") ? lt.getLong("placedAt") : 0L;
-                links.add(new BeamLink(id, isStart, self, other, partner, partnerLinkId, wood, placedAt));
+                links.add(new BeamLink(id, isStart, self, other, partner, partnerLinkId, readMaterial(lt), placedAt));
             }
         }
         capturedAnchorPos = tag.contains("capturedAnchorPos")
@@ -278,6 +278,12 @@ public class BeamBlockEntity extends BlockEntity {
         BlockPos posDelta = worldPosition.subtract(capturedAnchorPos);
         translateLinks(vecDelta, posDelta);
         capturedAnchorPos = worldPosition;
+    }
+
+    public static BeamMaterial readMaterial(CompoundTag linkTag) {
+        String wood = linkTag.getString("wood");
+        // old saves dont have the log flag so they stay thin
+        return new BeamMaterial(wood.isEmpty() ? "oak" : wood, linkTag.getBoolean("log"));
     }
 
     @Override

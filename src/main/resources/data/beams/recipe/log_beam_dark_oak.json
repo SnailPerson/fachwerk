@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "L",
+    "B"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:dark_oak_log"
+    },
+    "B": {
+      "tag": "beams:beams"
+    }
+  },
+  "result": {
+    "id": "beams:log_beam_dark_oak"
+  }
+}

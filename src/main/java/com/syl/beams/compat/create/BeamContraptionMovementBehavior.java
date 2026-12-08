@@ -6,11 +6,10 @@ import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
 import com.simibubi.create.content.contraptions.behaviour.MovementContext;
 import com.simibubi.create.content.contraptions.render.ContraptionMatrices;
 import com.simibubi.create.foundation.virtualWorld.VirtualRenderWorld;
+import com.syl.beams.blockentities.BeamBlockEntity;
 import com.syl.beams.client.renderer.beam.BeamPrismRenderer;
-import com.syl.beams.client.renderer.beam.BeamTextures;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -66,17 +65,11 @@ public final class BeamContraptionMovementBehavior implements MovementBehaviour 
             Vec3 other = readVec3(link, "other");
             if (self == null || other == null) continue;
 
-            String wood = link.getString("wood");
-            if (wood.isEmpty()) wood = "oak";
-
-            TextureAtlasSprite sprite = BeamTextures.plankSprite(wood);
-            if (sprite == null) continue;
-
             Vec3 startLocal = self.subtract(capturedWorldPos);
             Vec3 endLocal = other.subtract(capturedWorldPos);
 
             List<BeamPrismRenderer.CachedQuad> quads = BeamPrismRenderer.buildCache(
-                    startLocal, endLocal, renderOrigin, renderWorld, sprite, 255, 255, 255
+                    startLocal, endLocal, renderOrigin, renderWorld, BeamBlockEntity.readMaterial(link), 255, 255, 255
             );
             if (quads.isEmpty()) continue;
 

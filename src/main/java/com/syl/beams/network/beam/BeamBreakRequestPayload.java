@@ -6,8 +6,8 @@ import com.syl.beams.targeting.BeamTargeting;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -27,7 +27,7 @@ public record BeamBreakRequestPayload() implements CustomPacketPayload {
     public static void handle(BeamBreakRequestPayload payload, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
-            Level level = sp.level();
+            ServerLevel level = sp.serverLevel();
 
             double reach = sp.blockInteractionRange();
             Vec3 rayOrigin = sp.getEyePosition(1.0F);

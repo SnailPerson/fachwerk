@@ -1,5 +1,6 @@
 package com.syl.beams.attachment;
 
+import com.syl.beams.items.BeamMaterial;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
@@ -11,18 +12,18 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.phys.Vec3;
 
 public record BeamPlacementData(
-        BlockPos pos, Direction face, int u, int v, int d, int linkId, BlockPos resolvedAnchorPos, String woodType
+        BlockPos pos, Direction face, int u, int v, int d, int linkId, BlockPos resolvedAnchorPos, BeamMaterial material
 ) {
 
     private static final int OUTER_DEPTH = 4;
 
     public static BeamPlacementData of(BlockPos pos, Direction face, int u, int v, int d) {
 
-        return new BeamPlacementData(pos, face, u, v, d, -1, pos.relative(face), "");
+        return new BeamPlacementData(pos, face, u, v, d, -1, pos.relative(face), new BeamMaterial("", false));
     }
 
-    public BeamPlacementData withPlacement(int linkId, BlockPos resolvedAnchorPos, String woodType) {
-        return new BeamPlacementData(pos, face, u, v, d, linkId, resolvedAnchorPos, woodType);
+    public BeamPlacementData withPlacement(int linkId, BlockPos resolvedAnchorPos, BeamMaterial material) {
+        return new BeamPlacementData(pos, face, u, v, d, linkId, resolvedAnchorPos, material);
     }
 
     public static final Codec<BeamPlacementData> CODEC = RecordCodecBuilder.create(inst -> inst.group(
@@ -33,7 +34,7 @@ public record BeamPlacementData(
             Codec.INT.optionalFieldOf("d", OUTER_DEPTH).forGetter(BeamPlacementData::d),
             Codec.INT.fieldOf("linkId").forGetter(BeamPlacementData::linkId),
             BlockPos.CODEC.fieldOf("resolvedAnchorPos").forGetter(BeamPlacementData::resolvedAnchorPos),
-            Codec.STRING.fieldOf("woodType").forGetter(BeamPlacementData::woodType)
+            BeamMaterial.CODEC.forGetter(BeamPlacementData::material)
     ).apply(inst, BeamPlacementData::new));
 
     private record UVD(int u, int v, int d) {}
@@ -51,9 +52,9 @@ public record BeamPlacementData(
                     UVD_STREAM_CODEC, bpd -> new UVD(bpd.u(), bpd.v(), bpd.d()),
                     ByteBufCodecs.INT, BeamPlacementData::linkId,
                     BlockPos.STREAM_CODEC, BeamPlacementData::resolvedAnchorPos,
-                    ByteBufCodecs.STRING_UTF8, BeamPlacementData::woodType,
-                    (pos, face, uvd, linkId, anchor, wood) ->
-                            new BeamPlacementData(pos, face, uvd.u(), uvd.v(), uvd.d(), linkId, anchor, wood)
+                    BeamMaterial.STREAM_CODEC, BeamPlacementData::material,
+                    (pos, face, uvd, linkId, anchor, material) ->
+                            new BeamPlacementData(pos, face, uvd.u(), uvd.v(), uvd.d(), linkId, anchor, material)
             );
 
     public Vec3 toWorldVec3() {

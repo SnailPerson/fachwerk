@@ -3,7 +3,11 @@ package com.syl.beams.blocks.beam;
 import com.syl.beams.blockentities.BeamBlockEntity;
 import com.syl.beams.registry.BeamsBlockEntities;
 import com.syl.beams.registry.BeamsItems;
+import com.syl.beams.registry.BeamsWoodTypeRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -25,6 +29,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
 
 public class BeamAnchorBlock extends BaseEntityBlock {
@@ -71,7 +76,9 @@ public class BeamAnchorBlock extends BaseEntityBlock {
             Vec3 center = hitBoxCenter(link);
             if (center == null) continue;
 
-            AABB box = boxAround(center);
+            double radius = HIT_HALF_WIDTH + (link.material.log() ? 0.125 : 0.0);
+            AABB box = new AABB(center.x - radius, center.y - radius, center.z - radius,
+                    center.x + radius, center.y + radius, center.z + radius);
             shape = Shapes.or(shape, Shapes.box(
                     box.minX - origin.x, box.minY - origin.y, box.minZ - origin.z,
                     box.maxX - origin.x, box.maxY - origin.y, box.maxZ - origin.z));
@@ -93,12 +100,6 @@ public class BeamAnchorBlock extends BaseEntityBlock {
         return vertex.add(diff.scale(t / len));
     }
 
-    private static AABB boxAround(Vec3 center) {
-        return new AABB(
-                center.x - HIT_HALF_WIDTH, center.y - HIT_HALF_WIDTH, center.z - HIT_HALF_WIDTH,
-                center.x + HIT_HALF_WIDTH, center.y + HIT_HALF_WIDTH, center.z + HIT_HALF_WIDTH);
-    }
-
     private static final double CAPSULE_RADIUS = 0.28;
 
     public static Optional<Vec3> testLinkHit(BeamBlockEntity.BeamLink link, Vec3 rayOrigin, Vec3 rayEnd) {
@@ -111,13 +112,12 @@ public class BeamAnchorBlock extends BaseEntityBlock {
         Vec3 onRay = closest[0];
         Vec3 onBeam = closest[1];
 
-        if (onRay.distanceToSqr(onBeam) > CAPSULE_RADIUS * CAPSULE_RADIUS) return Optional.empty();
+        double radius = CAPSULE_RADIUS + (link.material.log() ? 0.125 : 0.0);
+        if (onRay.distanceToSqr(onBeam) > radius * radius) return Optional.empty();
         return Optional.of(onRay);
     }
 
-    public static @Nullable BeamBlockEntity.BeamLink findTargetedLink(
-            BlockPos pos, BeamBlockEntity be, Vec3 rayOrigin, Vec3 rayEnd
-    ) {
+    public static @Nullable BeamBlockEntity.BeamLink findTargetedLink(BeamBlockEntity be, Vec3 rayOrigin, Vec3 rayEnd) {
         BeamBlockEntity.BeamLink best = null;
         double bestDistSq = Double.MAX_VALUE;
 
@@ -221,17 +221,37 @@ public class BeamAnchorBlock extends BaseEntityBlock {
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!level.isClientSide && state.getBlock() != newState.getBlock()
+        if (level instanceof ServerLevel serverLevel && state.getBlock() != newState.getBlock()
                 && level.getBlockEntity(pos) instanceof BeamBlockEntity be) {
-            destroyRemainingLinks(level, pos, be);
+            destroyRemainingLinks(serverLevel, pos, be);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
-    private static void destroyRemainingLinks(Level level, BlockPos pos, BeamBlockEntity be) {
-        for (BeamBlockEntity.BeamLink link : be.getLinks()) {
+    public static void spawnBreakParticles(ServerLevel level, BeamBlockEntity.BeamLink link) {
+        Vec3 end = link.otherVec;
+        if (end == null) return;
+
+        Vec3 start = link.selfVec;
+        // dont spam packets if someone made a huge beam
+        int count = Math.min(96, (int) (6 * start.distanceTo(end)));
+        if (count == 0) return;
+
+        BlockState material = BeamsWoodTypeRegistry.getSourceBlock(link.material).defaultBlockState();
+        BlockParticleOption particle = new BlockParticleOption(ParticleTypes.BLOCK, material);
+        for (int i = 0; i < count; i++) {
+            Vec3 point = start.lerp(end, (i + 0.5) / count);
+            level.sendParticles(particle, point.x, point.y, point.z, 1, 0, 0, 0, 0.07);
+        }
+    }
+
+    private static void destroyRemainingLinks(ServerLevel level, BlockPos pos, BeamBlockEntity be) {
+        for (BeamBlockEntity.BeamLink link : List.copyOf(be.getLinks())) {
+            if (pos.equals(link.partnerPos) && be.findLink(link.id).isEmpty()) continue;
+
             int totalItems = BeamBlockEntity.itemCountFor(level, link);
-            popResource(level, pos, new ItemStack(BeamsItems.getBeamItem(link.woodType), totalItems));
+            popResource(level, pos, new ItemStack(BeamsItems.getBeamItem(link.material), totalItems));
+            spawnBreakParticles(level, link);
 
             if (link.partnerPos != null
                     && level.getBlockEntity(link.partnerPos) instanceof BeamBlockEntity partnerBE) {
@@ -243,7 +263,7 @@ public class BeamAnchorBlock extends BaseEntityBlock {
                             && partnerLink.partnerLinkId == thisId;
                     if (reciprocal) {
                         partnerBE.removeLink(link.partnerLinkId);
-                        if (partnerBE.hasNoLinks()) {
+                        if (partnerBE != be && partnerBE.hasNoLinks()) {
                             level.removeBlock(link.partnerPos, false);
                         }
                     }

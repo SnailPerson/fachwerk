@@ -4,6 +4,7 @@ import com.syl.beams.attachment.BeamsAttachments;
 import com.syl.beams.compat.everycomp.EveryCompatLoader;
 import com.syl.beams.compat.create.CreateCompat;
 import com.syl.beams.network.BeamsNetworking;
+import com.syl.beams.recipe.BeamCarvingRecipe;
 import com.syl.beams.registry.BeamsBlockEntities;
 import com.syl.beams.registry.BeamsBlocks;
 import com.syl.beams.registry.BeamsCreativeTab;
@@ -25,6 +26,7 @@ public class BeamsMod {
         BeamsItems.ITEMS.register(modEventBus);
         BeamsCreativeTab.TABS.register(modEventBus);
         BeamsAttachments.register(modEventBus);
+        BeamCarvingRecipe.SERIALIZERS.register(modEventBus);
 
         modEventBus.addListener(BeamsNetworking::register);
         modEventBus.addListener(BeamsMod::commonSetup);

@@ -31,14 +31,16 @@ import java.util.Optional;
 
 public class BeamItem extends Item {
 
-    private final String woodType;
+    private final BeamMaterial material;
 
-    public BeamItem(Properties properties, String woodType) {
+    public BeamItem(Properties properties, BeamMaterial material) {
         super(properties);
-        this.woodType = woodType;
+        this.material = material;
     }
 
-    public String getWoodType() { return woodType; }
+    public BeamMaterial material() {
+        return material;
+    }
 
     @Override
     public InteractionResult useOn(UseOnContext ctx) {
@@ -65,7 +67,7 @@ public class BeamItem extends Item {
             return placeStart(sp, level, ctx, clicked);
         }
 
-        if (!woodType.equals(existing.get().woodType())) {
+        if (!material.equals(existing.get().material())) {
             cancelPending(sp);
             return InteractionResult.FAIL;
         }
@@ -184,8 +186,8 @@ public class BeamItem extends Item {
             return InteractionResult.FAIL;
         }
 
-        int linkId = startBE.addStartLink(clicked.toWorldVec3(), woodType);
-        BeamPlacementData pending = clicked.withPlacement(linkId, anchorPos, woodType);
+        int linkId = startBE.addStartLink(clicked.toWorldVec3(), material);
+        BeamPlacementData pending = clicked.withPlacement(linkId, anchorPos, material);
 
         level.playSound(null, anchorPos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
 
@@ -221,8 +223,7 @@ public class BeamItem extends Item {
         ItemStack stack = ctx.getItemInHand();
         if (!infinite && stack.getCount() < itemsNeeded) {
             int shortfall = itemsNeeded - stack.getCount();
-            Item beamItem = com.syl.beams.registry.BeamsItems.getBeamItem(woodType);
-            Component beamName = new ItemStack(beamItem).getHoverName();
+            Component beamName = ctx.getItemInHand().getHoverName();
             String key = shortfall == 1
                     ? "item.beams.beam.not_enough"
                     : "item.beams.beam.not_enough.plural";
@@ -253,7 +254,7 @@ public class BeamItem extends Item {
             return InteractionResult.FAIL;
         }
 
-        int endLinkId = endBE.addEndLink(endWorld, startWorld, startAnchorPos, start.linkId(), woodType);
+        int endLinkId = endBE.addEndLink(endWorld, startWorld, startAnchorPos, start.linkId(), material);
         startBE.completeStartLink(start.linkId(), endWorld, endAnchorPos, endLinkId);
 
         level.playSound(null, endAnchorPos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);

@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -61,15 +60,12 @@ public class BeamBlockEntityRenderer implements BlockEntityRenderer<BeamBlockEnt
             boolean needsRebuild = cache.quads == null || cache.topologyGen != currentTopologyGen;
 
             if (needsRebuild) {
-                TextureAtlasSprite sprite = BeamTextures.plankSprite(link.woodType);
-                if (sprite == null) continue;
-
-                Vec3 jitter = stableJitter(link.selfVec, link.otherVec, link.woodType);
+                Vec3 jitter = stableJitter(link.selfVec, link.otherVec, link.material.woodType());
                 Vec3 startLocal = link.selfVec.subtract(origin).add(jitter);
                 Vec3 endLocal = link.otherVec.subtract(origin).add(jitter);
 
                 cache.quads = BeamPrismRenderer.buildCache(
-                        startLocal, endLocal, origin, be.getLevel(), sprite, 255, 255, 255
+                        startLocal, endLocal, origin, be.getLevel(), link.material, 255, 255, 255
                 );
                 cache.needsPushBack = overlapsNewerBeam(be, link.id, link.selfVec, link.otherVec, link.placedAt);
                 cache.topologyGen = currentTopologyGen;
@@ -127,7 +123,7 @@ public class BeamBlockEntityRenderer implements BlockEntityRenderer<BeamBlockEnt
                 if (candidate == owner && link.id == ownLinkId) continue;
                 if (link.placedAt <= placedAt) continue;
 
-                BeamOcclusion.Obb box = BeamOcclusion.of(link.selfVec, link.otherVec);
+                BeamOcclusion.Obb box = BeamOcclusion.of(link.selfVec, link.otherVec, link.material.width());
                 if (BeamOcclusion.segmentIntersect(box, self, other) != null) {
                     return true;
                 }

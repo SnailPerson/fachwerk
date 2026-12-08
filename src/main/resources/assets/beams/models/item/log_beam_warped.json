@@ -1,0 +1,7 @@
+{
+  "parent": "beams:item/log_beam",
+  "textures": {
+    "side": "minecraft:block/warped_stem",
+    "end": "minecraft:block/warped_stem_top"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "beams:item/log_beam",
+  "textures": {
+    "side": "minecraft:block/crimson_stem",
+    "end": "minecraft:block/crimson_stem_top"
+  }
+}

@@ -11,7 +11,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
@@ -55,7 +54,7 @@ public final class BeamGhostRenderer {
         if (player == null) return;
 
         ItemStack held = player.getMainHandItem();
-        if (!(held.getItem() instanceof BeamItem beamItem)) return;
+        if (!(held.getItem() instanceof BeamItem)) return;
 
         Optional<BeamPlacementData> pendingOpt = player.getData(BeamsAttachments.BEAM_PLACEMENT);
         if (pendingOpt.isEmpty()) {
@@ -98,9 +97,6 @@ public final class BeamGhostRenderer {
             }
         }
 
-        TextureAtlasSprite sprite = BeamTextures.plankSprite(pending.woodType());
-        if (sprite == null) return;
-
         Vec3 renderStart = startWorld;
         Vec3 renderTarget = lookTarget;
         if (SableCompat.isLoaded()) {
@@ -129,7 +125,7 @@ public final class BeamGhostRenderer {
                 renderStart,
                 renderTarget,
                 Vec3.ZERO, mc.level,
-                sprite,
+                pending.material(),
                 255, 255, 255, alpha
         );
 

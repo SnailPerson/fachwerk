@@ -28,6 +28,7 @@ public final class BeamsBlocks {
                 .strength(2.0F, 3.0F)
                 .noOcclusion()
                 .noCollission()
+                .noTerrainParticles()
                 .isValidSpawn((state, level, pos, type) -> false)
                 .isRedstoneConductor((state, level, pos) -> false)
                 .isSuffocating((state, level, pos) -> false)

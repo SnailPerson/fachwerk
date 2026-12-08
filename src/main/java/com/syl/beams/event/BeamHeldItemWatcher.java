@@ -43,7 +43,7 @@ public final class BeamHeldItemWatcher {
         if (to.getItem() instanceof BeamItem beamItem) {
 
             Optional<BeamPlacementData> pending = sp.getData(BeamsAttachments.BEAM_PLACEMENT);
-            if (pending.isPresent() && !pending.get().woodType().equals(beamItem.getWoodType())) {
+            if (pending.isPresent() && !pending.get().material().equals(beamItem.material())) {
                 BeamItem.cancelPending(sp);
             }
             return;

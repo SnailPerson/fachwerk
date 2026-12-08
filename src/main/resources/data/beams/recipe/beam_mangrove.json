@@ -1,10 +1,8 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
-    { "item": "minecraft:mangrove_planks" },
-    { "tag": "c:rods/wooden" }
-  ],
+  "type": "beams:carving",
+  "plank": {
+    "item": "minecraft:mangrove_planks"
+  },
   "result": {
     "id": "beams:beam_mangrove",
     "count": 4

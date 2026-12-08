@@ -2,9 +2,9 @@ package com.syl.beams.client.renderer.beam;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.syl.beams.items.BeamMaterial;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.Level;
@@ -26,10 +26,10 @@ public final class BeamPrismRenderer {
             Vec3 endLocal,
             Vec3 worldOrigin,
             BlockAndTintGetter level,
-            TextureAtlasSprite sprite,
+            BeamMaterial material,
             int r, int g, int b, int a
     ) {
-        List<CachedQuad> quads = buildCache(startLocal, endLocal, worldOrigin, level, sprite, r, g, b);
+        List<CachedQuad> quads = buildCache(startLocal, endLocal, worldOrigin, level, material, r, g, b);
         renderCached(poseStack, consumer, quads, level, a);
     }
 
@@ -46,15 +46,16 @@ public final class BeamPrismRenderer {
             Vec3 endLocal,
             Vec3 worldOrigin,
             BlockAndTintGetter level,
-            TextureAtlasSprite sprite,
+            BeamMaterial material,
             int r, int g, int b
     ) {
         List<CachedQuad> out = new ArrayList<>();
+        BeamTextures.Sprites sprites = BeamTextures.sprites(material);
 
         double axisLength = endLocal.subtract(startLocal).length();
         Vec3 axisDir = axisLength < 1e-6 ? new Vec3(0, 1, 0) : endLocal.subtract(startLocal).scale(1.0 / axisLength);
 
-        for (BeamGeometry.Quad quad : BeamGeometry.buildQuads(startLocal, endLocal)) {
+        for (BeamGeometry.Quad quad : BeamGeometry.buildQuads(startLocal, endLocal, material)) {
             Vec3[] p = { quad.p0(), quad.p1(), quad.p2(), quad.p3() };
             float[][] uv = { quad.uv0(), quad.uv1(), quad.uv2(), quad.uv3() };
 
@@ -71,6 +72,7 @@ public final class BeamPrismRenderer {
             Vec3 centerlineWorld = worldOrigin.add(startLocal).add(axisDir.scale(t));
             BlockPos basePos = BlockPos.containing(centerlineWorld);
 
+            var sprite = quad.end() ? sprites.end() : sprites.side();
             float u0 = sprite.getU(uv[0][0]), v0 = sprite.getV(uv[0][1]);
             float u1 = sprite.getU(uv[1][0]), v1 = sprite.getV(uv[1][1]);
             float u2 = sprite.getU(uv[2][0]), v2 = sprite.getV(uv[2][1]);

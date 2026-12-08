@@ -1,38 +1,62 @@
 package com.syl.beams.registry;
 
+import com.syl.beams.items.BeamItem;
+import com.syl.beams.items.BeamMaterial;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class BeamsWoodTypeRegistry {
+    public record Textures(ResourceLocation side, ResourceLocation end) {}
 
-    public record Entry(String key, Item beamItem, ResourceLocation planksTexture, boolean resolved) {}
+    private record Entry(BeamItem beamItem, Block source, Textures textures) {}
 
-    private static final Map<String, Entry> ENTRIES = new LinkedHashMap<>();
+    private static final Map<BeamMaterial, Entry> ENTRIES = new ConcurrentHashMap<>();
 
-    public static void register(String key, Item beamItem, ResourceLocation planksTexture) {
-        Entry existing = ENTRIES.get(key);
-        if (existing != null && existing.resolved()) {
-            ENTRIES.put(key, new Entry(key, beamItem, existing.planksTexture(), true));
-            return;
-        }
-        ENTRIES.put(key, new Entry(key, beamItem, planksTexture, false));
+    public static void register(BeamItem item, Block source) {
+        BeamMaterial material = item.material();
+        ENTRIES.putIfAbsent(material, new Entry(item, source, defaultTextures(source, material.log())));
     }
 
-    public static void registerResolved(String key, Item beamItem, ResourceLocation planksTexture) {
-        ENTRIES.put(key, new Entry(key, beamItem, planksTexture, true));
+    public static void registerResolved(BeamItem item, Block source, Textures textures) {
+        ENTRIES.put(item.material(), new Entry(item, source, textures));
     }
 
-    public static Item getItem(String key) {
-        Entry e = ENTRIES.get(key);
-        return e == null ? null : e.beamItem();
+    public static BeamItem getItem(BeamMaterial material) {
+        Entry entry = ENTRIES.get(material);
+        return entry == null ? null : entry.beamItem();
     }
 
-    public static ResourceLocation getTexture(String key) {
-        Entry e = ENTRIES.get(key);
-        return e == null ? null : e.planksTexture();
+    public static Block getSourceBlock(BeamMaterial material) {
+        Entry entry = ENTRIES.get(material);
+        return entry == null ? vanillaSource(material) : entry.source();
+    }
+
+    public static Textures getTextures(BeamMaterial material) {
+        Entry entry = ENTRIES.get(material);
+        return entry == null ? defaultTextures(vanillaSource(material), material.log()) : entry.textures();
+    }
+
+    public static Textures defaultTextures(Block source, boolean log) {
+        ResourceLocation side = BuiltInRegistries.BLOCK.getKey(source).withPrefix("block/");
+        return new Textures(side, log ? side.withSuffix("_top") : side);
+    }
+
+    private static Block vanillaSource(BeamMaterial material) {
+        String wood = material.woodType();
+        String path = material.log() ? switch (wood) {
+            case "crimson", "warped" -> wood + "_stem";
+            case "bamboo" -> "bamboo_block";
+            default -> wood + "_log";
+        } : wood + "_planks";
+
+        Block fallback = material.log() ? Blocks.OAK_LOG : Blocks.OAK_PLANKS;
+        ResourceLocation id = ResourceLocation.tryBuild(ResourceLocation.DEFAULT_NAMESPACE, path);
+        return id == null ? fallback : BuiltInRegistries.BLOCK.getOptional(id).orElse(fallback);
     }
 
     private BeamsWoodTypeRegistry() {}

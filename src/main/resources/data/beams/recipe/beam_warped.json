@@ -1,10 +1,8 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
-    { "item": "minecraft:warped_planks" },
-    { "tag": "c:rods/wooden" }
-  ],
+  "type": "beams:carving",
+  "plank": {
+    "item": "minecraft:warped_planks"
+  },
   "result": {
     "id": "beams:beam_warped",
     "count": 4

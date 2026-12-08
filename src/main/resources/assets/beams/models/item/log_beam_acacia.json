@@ -1,0 +1,7 @@
+{
+  "parent": "beams:item/log_beam",
+  "textures": {
+    "side": "minecraft:block/acacia_log",
+    "end": "minecraft:block/acacia_log_top"
+  }
+}

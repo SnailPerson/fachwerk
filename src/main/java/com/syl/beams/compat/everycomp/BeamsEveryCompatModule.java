@@ -1,10 +1,15 @@
 package com.syl.beams.compat.everycomp;
 
 import com.syl.beams.BeamsMod;
+import com.syl.beams.compat.create.CreateCompat;
+import com.syl.beams.compat.create.CreateCompatLoader;
 import com.syl.beams.items.BeamItem;
+import com.syl.beams.items.BeamMaterial;
+import com.syl.beams.recipe.BeamCarvingRecipe;
 import com.syl.beams.registry.BeamsItems;
 import com.syl.beams.registry.BeamsWoodTypeRegistry;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.mehvahdjukaar.every_compat.EveryCompat;
 import net.mehvahdjukaar.every_compat.api.EveryCompatAPI;
@@ -17,36 +22,46 @@ import net.mehvahdjukaar.moonlight.api.set.BlockType;
 import net.mehvahdjukaar.moonlight.api.set.wood.VanillaWoodTypes;
 import net.mehvahdjukaar.moonlight.api.set.wood.WoodType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapedRecipePattern;
+import net.minecraft.world.level.block.Block;
 
 import java.io.FileNotFoundException;
+import java.util.Map;
 import java.util.function.Consumer;
 
 public final class BeamsEveryCompatModule extends SimpleModule {
 
     private final ItemOnlyEntrySet<WoodType, BeamItem> beamItems;
+    private final ItemOnlyEntrySet<WoodType, BeamItem> logBeamItems;
 
     public BeamsEveryCompatModule() {
 
         super(BeamsMod.MOD_ID, "bm", EveryCompat.MOD_ID);
 
-        beamItems = ItemOnlyEntrySet.builder(WoodType.class, "", "beam",
-                        () -> (BeamItem) BeamsItems.getOakBeamItem(),
+        beamItems = addEntry(beamEntry(false));
+        logBeamItems = addEntry(beamEntry(true));
+    }
+
+    private static ItemOnlyEntrySet<WoodType, BeamItem> beamEntry(boolean log) {
+        var builder = ItemOnlyEntrySet.builder(WoodType.class, "", log ? "log_beam" : "beam",
+                        () -> BeamsItems.getBeamItem(new BeamMaterial("oak", log)),
                         () -> VanillaWoodTypes.OAK,
-                        woodType -> new BeamItem(new Item.Properties().stacksTo(64), woodType.getId().toString()))
+                        woodType -> new BeamItem(new Item.Properties(), new BeamMaterial(woodType.getId().toString(), log)))
+                .setTab(() -> BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.BUILDING_BLOCKS));
 
-                .setTab(() -> net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB
-                        .get(net.minecraft.world.item.CreativeModeTabs.BUILDING_BLOCKS))
-
-                .addTag(ResourceLocation.fromNamespaceAndPath(BeamsMod.MOD_ID, "beams"),
-                        net.minecraft.core.registries.Registries.ITEM)
-
-                .addRecipe(ResourceLocation.fromNamespaceAndPath(BeamsMod.MOD_ID, "beam_oak"))
-
-                .build();
-        this.addEntry(beamItems);
+        if (!log) {
+            builder.addTag(BeamsItems.NORMAL_BEAMS, Registries.ITEM);
+        }
+        return builder.build();
     }
 
     @Override
@@ -58,56 +73,91 @@ public final class BeamsEveryCompatModule extends SimpleModule {
     @Override
     public void addTranslations(net.mehvahdjukaar.every_compat.dynamicpack.ClientDynamicResourcesHandler handler,
                                 AfterLanguageLoadEvent lang) {
-        for (var entry : beamItems.items.entrySet()) {
-            WoodType woodType = entry.getKey();
-            BeamItem item = entry.getValue();
-            lang.addEntry(item.getDescriptionId(), woodType.getReadableName() + " Beam");
-        }
+        beamItems.items.forEach((wood, item) -> lang.addEntry(item.getDescriptionId(), wood.getReadableName() + " Beam"));
+        logBeamItems.items.forEach((wood, item) -> lang.addEntry(item.getDescriptionId(), wood.getReadableName() + " Log Beam"));
     }
 
     @Override
     public void onModSetup() {
         super.onModSetup();
-        for (var entry : beamItems.items.entrySet()) {
-            WoodType woodType = entry.getKey();
-            BeamItem item = entry.getValue();
+        beamItems.items.forEach((wood, item) -> BeamsWoodTypeRegistry.register(item, wood.planks));
+        logBeamItems.items.forEach((wood, item) -> BeamsWoodTypeRegistry.register(item, wood.log));
+    }
 
-            ResourceLocation planksId = BuiltInRegistries.BLOCK.getKey(woodType.planks);
-            ResourceLocation planksTexture = ResourceLocation.fromNamespaceAndPath(
-                    planksId.getNamespace(), "block/" + planksId.getPath());
-
-            BeamsWoodTypeRegistry.register(woodType.getId().toString(), item, planksTexture);
-        }
+    @Override
+    public void addDynamicServerResources(Consumer<ResourceGenTask> executor) {
+        super.addDynamicServerResources(executor);
+        executor.accept((manager, sink) -> {
+            boolean createLoaded = CreateCompat.isLoaded();
+            beamItems.items.forEach((woodType, item) -> {
+                ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item);
+                Ingredient plank = Ingredient.of(woodType.planks);
+                ItemStack beams = new ItemStack(item, 4);
+                sink.addRecipe(new BeamCarvingRecipe(plank, beams), itemId);
+                if (createLoaded) {
+                    ResourceLocation deployingId = itemId.withPrefix("deploying/");
+                    sink.addRecipe(CreateCompatLoader.deployingRecipe(deployingId, plank, beams), deployingId);
+                }
+            });
+            logBeamItems.items.forEach((woodType, item) -> {
+                var pattern = ShapedRecipePattern.of(
+                        Map.of('L', Ingredient.of(woodType.log), 'B', Ingredient.of(BeamsItems.NORMAL_BEAMS)),
+                        "L", "B");
+                sink.addRecipe(new ShapedRecipe("", CraftingBookCategory.BUILDING, pattern, new ItemStack(item)),
+                        BuiltInRegistries.ITEM.getKey(item));
+            });
+        });
     }
 
     @Override
     public void addDynamicClientResources(Consumer<ResourceGenTask> executor) {
         executor.accept((manager, sink) -> {
-            for (var entry : beamItems.items.entrySet()) {
-                WoodType woodType = entry.getKey();
-                BeamItem item = entry.getValue();
-
-                ResourceLocation texture = resolvePlanksTexture(manager, woodType);
-
-                BeamsWoodTypeRegistry.registerResolved(woodType.getId().toString(), item, texture);
-
-                ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item);
-                ResourceLocation modelId = ResourceLocation.fromNamespaceAndPath(
-                        itemId.getNamespace(), itemId.getPath());
-
-                sink.addItemModel(modelId, beamItemModel(texture));
-            }
+            beamItems.items.forEach((wood, item) -> {
+                var textures = resolveTextures(manager, wood.planks, false);
+                BeamsWoodTypeRegistry.registerResolved(item, wood.planks, textures);
+                sink.addItemModel(BuiltInRegistries.ITEM.getKey(item), beamItemModel(textures.side()));
+            });
+            logBeamItems.items.forEach((wood, item) -> {
+                var textures = resolveTextures(manager, wood.log, true);
+                BeamsWoodTypeRegistry.registerResolved(item, wood.log, textures);
+                sink.addItemModel(BuiltInRegistries.ITEM.getKey(item), logBeamItemModel(textures));
+            });
         });
     }
 
-    private static ResourceLocation resolvePlanksTexture(ResourceManager manager, WoodType woodType) {
-        ResourceLocation planksId = BuiltInRegistries.BLOCK.getKey(woodType.planks);
+    private static BeamsWoodTypeRegistry.Textures resolveTextures(ResourceManager manager, Block block, boolean log) {
+        var defaults = BeamsWoodTypeRegistry.defaultTextures(block, log);
+        ResourceLocation side;
         try {
-            return RPUtils.findFirstBlockTextureLocation(manager, woodType.planks);
+            side = RPUtils.findFirstBlockTextureLocation(manager, block, texture -> !log || !isLogEndTexture(texture));
         } catch (FileNotFoundException e) {
-            return ResourceLocation.fromNamespaceAndPath(
-                    planksId.getNamespace(), "block/" + planksId.getPath());
+            side = defaults.side();
         }
+        ResourceLocation end = side;
+        if (log) {
+            try {
+                end = RPUtils.findFirstBlockTextureLocation(manager, block, BeamsEveryCompatModule::isLogEndTexture);
+            } catch (FileNotFoundException e) {
+                if (manager.getResource(defaults.end().withPath(path -> "textures/" + path + ".png")).isPresent()) {
+                    end = defaults.end();
+                }
+            }
+        }
+        return new BeamsWoodTypeRegistry.Textures(side, end);
+    }
+
+    private static boolean isLogEndTexture(String texture) {
+        return texture.endsWith("_top") || texture.endsWith("_end");
+    }
+
+    private static JsonObject logBeamItemModel(BeamsWoodTypeRegistry.Textures textures) {
+        JsonObject model = new JsonObject();
+        model.addProperty("parent", "beams:item/log_beam");
+        JsonObject slots = new JsonObject();
+        slots.addProperty("side", textures.side().toString());
+        slots.addProperty("end", textures.end().toString());
+        model.add("textures", slots);
+        return model;
     }
 
     private static JsonElement beamItemModel(ResourceLocation planksTexture) {
@@ -149,7 +199,7 @@ public final class BeamsEveryCompatModule extends SimpleModule {
 
     @Override
     public int bloatAmount() {
-        return beamItems.items.size();
+        return beamItems.items.size() + logBeamItems.items.size();
     }
 
     @Override

@@ -2,6 +2,10 @@ package com.syl.beams.registry;
 
 import com.syl.beams.BeamsMod;
 import com.syl.beams.items.BeamItem;
+import com.syl.beams.items.BeamMaterial;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -14,33 +18,39 @@ public final class BeamsItems {
     public static final DeferredRegister.Items ITEMS =
             DeferredRegister.createItems(BeamsMod.MOD_ID);
 
+    public static final TagKey<Item> NORMAL_BEAMS =
+            TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(BeamsMod.MOD_ID, "beams"));
+
     public static final String[] WOOD_TYPES = {
             "oak", "spruce", "birch", "jungle", "acacia",
             "dark_oak", "mangrove", "cherry", "crimson", "warped", "bamboo"
     };
 
-    private static final Map<String, DeferredItem<BeamItem>> BEAM_ITEMS = new LinkedHashMap<>();
+    private static final Map<BeamMaterial, DeferredItem<BeamItem>> BEAM_ITEMS = new LinkedHashMap<>();
 
     static {
         for (String wood : WOOD_TYPES) {
-            DeferredItem<BeamItem> item = ITEMS.register("beam_" + wood,
-                    () -> new BeamItem(new Item.Properties().stacksTo(64), wood));
-            BEAM_ITEMS.put(wood, item);
+            register("beam_" + wood, new BeamMaterial(wood, false));
+            register("log_beam_" + wood, new BeamMaterial(wood, true));
         }
     }
 
-    public static Item getBeamItem(String woodType) {
-        DeferredItem<BeamItem> item = BEAM_ITEMS.get(woodType);
-        if (item != null) return item.get();
-
-        Item modded = BeamsWoodTypeRegistry.getItem(woodType);
-        if (modded != null) return modded;
-
-        return BEAM_ITEMS.get("oak").get();
+    private static void register(String id, BeamMaterial material) {
+        BEAM_ITEMS.put(material, ITEMS.register(id, () -> new BeamItem(new Item.Properties(), material)));
     }
 
-    public static Item getOakBeamItem() {
-        return BEAM_ITEMS.get("oak").get();
+    public static BeamItem getBeamItem(BeamMaterial material) {
+        DeferredItem<BeamItem> item = BEAM_ITEMS.get(material);
+        if (item != null) return item.get();
+
+        BeamItem modded = BeamsWoodTypeRegistry.getItem(material);
+        if (modded != null) return modded;
+
+        return BEAM_ITEMS.get(new BeamMaterial("oak", material.log())).get();
+    }
+
+    public static void addToCreativeTab(net.minecraft.world.item.CreativeModeTab.Output output) {
+        BEAM_ITEMS.values().forEach(item -> output.accept(item.get()));
     }
 
     private BeamsItems() {}

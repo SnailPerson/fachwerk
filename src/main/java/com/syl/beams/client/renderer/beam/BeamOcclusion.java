@@ -9,7 +9,7 @@ public final class BeamOcclusion {
     public record Obb(Vec3 center, Vec3 axis, Vec3 right, Vec3 up,
                       double halfLength, double hw, double hh) {}
 
-    public static Obb of(Vec3 start, Vec3 end) {
+    public static Obb of(Vec3 start, Vec3 end, float width) {
         Vec3 delta = end.subtract(start);
         double length = delta.length();
         Vec3 axis = length > 1e-9 ? delta.scale(1.0 / length) : new Vec3(1, 0, 0);
@@ -18,7 +18,7 @@ public final class BeamOcclusion {
         Vec3 up = right.cross(axis).normalize();
         Vec3 center = start.add(end).scale(0.5);
         return new Obb(center, axis, right, up, length / 2.0,
-                BeamGeometry.BEAM_W / 2.0, BeamGeometry.BEAM_H / 2.0);
+                width / 2.0, width / 2.0);
     }
 
     private static Vec3 toLocal(Obb box, Vec3 worldPoint) {

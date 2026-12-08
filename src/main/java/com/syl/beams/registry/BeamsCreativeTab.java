@@ -1,6 +1,7 @@
 package com.syl.beams.registry;
 
 import com.syl.beams.BeamsMod;
+import com.syl.beams.items.BeamMaterial;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -17,12 +18,8 @@ public final class BeamsCreativeTab {
             "beams_tab",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.beams"))
-                    .icon(() -> new ItemStack(BeamsItems.getBeamItem("oak")))
-                    .displayItems((params, output) -> {
-                        for (String wood : BeamsItems.WOOD_TYPES) {
-                            output.accept(BeamsItems.getBeamItem(wood));
-                        }
-                    })
+                    .icon(() -> new ItemStack(BeamsItems.getBeamItem(new BeamMaterial("oak", false))))
+                    .displayItems((params, output) -> BeamsItems.addToCreativeTab(output))
                     .build()
     );
 
