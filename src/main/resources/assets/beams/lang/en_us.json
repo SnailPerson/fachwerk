@@ -26,5 +26,16 @@
   "item.beams.log_beam_cherry": "Cherry Log Beam",
   "item.beams.log_beam_crimson": "Crimson Log Beam",
   "item.beams.log_beam_warped": "Warped Log Beam",
-  "item.beams.log_beam_bamboo": "Bamboo Log Beam"
+  "item.beams.log_beam_bamboo": "Bamboo Log Beam",
+  "item.beams.stripped_log_beam_acacia": "Stripped Acacia Log Beam",
+  "item.beams.stripped_log_beam_bamboo": "Stripped Bamboo Log Beam",
+  "item.beams.stripped_log_beam_birch": "Stripped Birch Log Beam",
+  "item.beams.stripped_log_beam_cherry": "Stripped Cherry Log Beam",
+  "item.beams.stripped_log_beam_crimson": "Stripped Crimson Log Beam",
+  "item.beams.stripped_log_beam_dark_oak": "Stripped Dark Oak Log Beam",
+  "item.beams.stripped_log_beam_jungle": "Stripped Jungle Log Beam",
+  "item.beams.stripped_log_beam_mangrove": "Stripped Mangrove Log Beam",
+  "item.beams.stripped_log_beam_oak": "Stripped Oak Log Beam",
+  "item.beams.stripped_log_beam_spruce": "Stripped Spruce Log Beam",
+  "item.beams.stripped_log_beam_warped": "Stripped Warped Log Beam"
 }

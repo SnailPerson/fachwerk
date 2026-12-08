@@ -21,8 +21,7 @@ public final class PlacementWire {
             buf.writeByte(data.d());
             buf.writeVarInt(data.linkId());
             buf.writeBlockPos(data.resolvedAnchorPos());
-            buf.writeUtf(data.material().woodType());
-            buf.writeBoolean(data.material().log());
+            data.material().write(buf);
         });
     }
 
@@ -32,6 +31,6 @@ public final class PlacementWire {
         Direction face = buf.readEnum(Direction.class);
         return Optional.of(new BeamPlacementData(pos, face, buf.readUnsignedByte(), buf.readUnsignedByte(),
                 buf.readUnsignedByte(), buf.readVarInt(), buf.readBlockPos(),
-                new BeamMaterial(buf.readUtf(), buf.readBoolean())));
+                BeamMaterial.read(buf)));
     }
 }

@@ -230,6 +230,7 @@ public class BeamBlockEntity extends BeamBlockEntityBase {
             lt.putInt("partnerLinkId", link.partnerLinkId);
             lt.putString("wood", link.material.woodType());
             if (link.material.log()) lt.putBoolean("log", true);
+            if (link.material.stripped()) lt.putBoolean("stripped", true);
             lt.putLong("placedAt", link.placedAt);
             list.add(lt);
         }
@@ -275,8 +276,8 @@ public class BeamBlockEntity extends BeamBlockEntityBase {
 
     public static BeamMaterial readMaterial(CompoundTag linkTag) {
         String wood = linkTag.getString("wood");
-        // old saves dont have the log flag so they stay thin
-        return new BeamMaterial(wood.isEmpty() ? "oak" : wood, linkTag.getBoolean("log"));
+        // old saves dont have all the flags but still read the same
+        return new BeamMaterial(wood.isEmpty() ? "oak" : wood, linkTag.getBoolean("log"), linkTag.getBoolean("stripped"));
     }
 
     private static void writePosition(CompoundTag tag, String key, BlockPos pos) {

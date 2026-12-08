@@ -32,6 +32,7 @@ public final class BeamsItems {
         for (String wood : WOOD_TYPES) {
             register("beam_" + wood, new BeamMaterial(wood, false));
             register("log_beam_" + wood, new BeamMaterial(wood, true));
+            register("stripped_log_beam_" + wood, new BeamMaterial(wood, true, true));
         }
     }
 
@@ -46,7 +47,7 @@ public final class BeamsItems {
         BeamItem modded = BeamsWoodTypeRegistry.getItem(material);
         if (modded != null) return modded;
 
-        return BEAM_ITEMS.get(new BeamMaterial("oak", material.log())).get();
+        return BEAM_ITEMS.get(new BeamMaterial("oak", material.log(), material.stripped())).get();
     }
 
     public static void addToCreativeTab(net.minecraft.world.item.CreativeModeTab.Output output) {

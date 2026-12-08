@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "L",
+    "B"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:stripped_warped_stem"
+    },
+    "B": {
+      "tag": "beams:beams"
+    }
+  },
+  "result": {
+    "id": "beams:stripped_log_beam_warped",
+    "count": 4
+  }
+}

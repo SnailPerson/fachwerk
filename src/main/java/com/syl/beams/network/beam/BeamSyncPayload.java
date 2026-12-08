@@ -28,15 +28,14 @@ public record BeamSyncPayload(Optional<BeamPlacementData> data) implements Custo
                 buf.writeVarInt((data.u() << 8) | (data.v() << 4) | data.d());
                 buf.writeInt(data.linkId());
                 buf.writeBlockPos(data.resolvedAnchorPos());
-                buf.writeUtf(data.material().woodType());
-                buf.writeBoolean(data.material().log());
+                data.material().write(buf);
             },
             buf -> {
                 BlockPos pos = buf.readBlockPos();
                 Direction face = buf.readEnum(Direction.class);
                 int packed = buf.readVarInt();
                 return new BeamPlacementData(pos, face, (packed >> 8) & 0xFF, (packed >> 4) & 0xF, packed & 0xF,
-                        buf.readInt(), buf.readBlockPos(), new BeamMaterial(buf.readUtf(), buf.readBoolean()));
+                        buf.readInt(), buf.readBlockPos(), BeamMaterial.read(buf));
             }
     );
 

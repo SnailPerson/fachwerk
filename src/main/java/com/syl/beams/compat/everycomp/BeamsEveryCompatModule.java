@@ -30,30 +30,36 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.block.Block;
 
 import java.io.FileNotFoundException;
+import java.util.List;
 import java.util.function.Consumer;
 
 public final class BeamsEveryCompatModule extends SimpleModule {
 
     private final ItemOnlyEntrySet<WoodType, BeamItem> beamItems;
-    private final ItemOnlyEntrySet<WoodType, BeamItem> logBeamItems;
+    private final List<ItemOnlyEntrySet<WoodType, BeamItem>> logBeamSets;
 
     public BeamsEveryCompatModule() {
 
         super(BeamsMod.MOD_ID, "bm", EveryCompat.MOD_ID);
 
-        beamItems = addEntry(beamEntry(false));
-        logBeamItems = addEntry(beamEntry(true));
+        beamItems = addEntry(beamEntry(false, false));
+        logBeamSets = List.of(addEntry(beamEntry(true, false)), addEntry(beamEntry(true, true)));
     }
 
-    private static ItemOnlyEntrySet<WoodType, BeamItem> beamEntry(boolean log) {
-        var builder = ItemOnlyEntrySet.builder(WoodType.class, "", log ? "log_beam" : "beam",
-                        () -> BeamsItems.getBeamItem(new BeamMaterial("oak", log)),
+    private static ItemOnlyEntrySet<WoodType, BeamItem> beamEntry(boolean log, boolean stripped) {
+        String name = stripped ? "stripped_log_beam" : log ? "log_beam" : "beam";
+        var builder = ItemOnlyEntrySet.builder(WoodType.class, "", name,
+                        () -> BeamsItems.getBeamItem(new BeamMaterial("oak", log, stripped)),
                         () -> VanillaWoodTypes.OAK,
-                        woodType -> new BeamItem(new Item.Properties(), new BeamMaterial(woodType.getId().toString(), log)))
+                        woodType -> new BeamItem(new Item.Properties(),
+                                new BeamMaterial(woodType.getId().toString(), log, stripped)))
                 .setTab(() -> BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.BUILDING_BLOCKS));
 
         if (!log) {
             builder.addTag(BeamsItems.NORMAL_BEAMS, Registries.ITEM);
+        }
+        if (stripped) {
+            builder.addCondition(wood -> wood.getChild("stripped_log") instanceof Block);
         }
         return builder.build();
     }
@@ -68,14 +74,23 @@ public final class BeamsEveryCompatModule extends SimpleModule {
     public void addTranslations(net.mehvahdjukaar.every_compat.dynamicpack.ClientDynamicResourcesHandler handler,
                                 AfterLanguageLoadEvent lang) {
         beamItems.items.forEach((wood, item) -> lang.addEntry(item.getDescriptionId(), wood.getReadableName() + " Beam"));
-        logBeamItems.items.forEach((wood, item) -> lang.addEntry(item.getDescriptionId(), wood.getReadableName() + " Log Beam"));
+        for (var entry : logBeamSets) {
+            entry.items.forEach((wood, item) -> lang.addEntry(item.getDescriptionId(),
+                    (item.material().stripped() ? "Stripped " : "") + wood.getReadableName() + " Log Beam"));
+        }
     }
 
     @Override
     public void onModSetup() {
         super.onModSetup();
         beamItems.items.forEach((wood, item) -> BeamsWoodTypeRegistry.register(item, wood.planks));
-        logBeamItems.items.forEach((wood, item) -> BeamsWoodTypeRegistry.register(item, wood.log));
+        for (var entry : logBeamSets) {
+            entry.items.forEach((wood, item) -> BeamsWoodTypeRegistry.register(item, logSource(wood, item)));
+        }
+    }
+
+    private static Block logSource(WoodType wood, BeamItem item) {
+        return item.material().stripped() ? (Block) wood.getChild("stripped_log") : wood.log;
     }
 
     @Override
@@ -105,21 +120,23 @@ public final class BeamsEveryCompatModule extends SimpleModule {
                     sink.addJson(itemId.withPrefix("deploying/"), deploying, ResType.RECIPES);
                 }
             });
-            logBeamItems.items.forEach((woodType, item) -> {
-                JsonObject keys = new JsonObject();
-                keys.add("L", itemIngredient(woodType.log));
-                keys.add("B", tagIngredient(BeamsItems.NORMAL_BEAMS.location().toString()));
-                JsonArray pattern = new JsonArray();
-                pattern.add("L");
-                pattern.add("B");
-                JsonObject recipe = new JsonObject();
-                recipe.addProperty("type", "minecraft:crafting_shaped");
-                recipe.addProperty("category", "building");
-                recipe.add("pattern", pattern);
-                recipe.add("key", keys);
-                recipe.add("result", result(item));
-                sink.addJson(BuiltInRegistries.ITEM.getKey(item), recipe, ResType.RECIPES);
-            });
+            for (var entry : logBeamSets) {
+                entry.items.forEach((woodType, item) -> {
+                    JsonObject keys = new JsonObject();
+                    keys.add("L", itemIngredient(logSource(woodType, item)));
+                    keys.add("B", tagIngredient(BeamsItems.NORMAL_BEAMS.location().toString()));
+                    JsonArray pattern = new JsonArray();
+                    pattern.add("L");
+                    pattern.add("B");
+                    JsonObject recipe = new JsonObject();
+                    recipe.addProperty("type", "minecraft:crafting_shaped");
+                    recipe.addProperty("category", "building");
+                    recipe.add("pattern", pattern);
+                    recipe.add("key", keys);
+                    recipe.add("result", result(item));
+                    sink.addJson(BuiltInRegistries.ITEM.getKey(item), recipe, ResType.RECIPES);
+                });
+            }
         });
     }
 
@@ -150,11 +167,14 @@ public final class BeamsEveryCompatModule extends SimpleModule {
                 BeamsWoodTypeRegistry.registerResolved(item, wood.planks, textures);
                 sink.addItemModel(BuiltInRegistries.ITEM.getKey(item), beamItemModel(textures.side()));
             });
-            logBeamItems.items.forEach((wood, item) -> {
-                var textures = resolveTextures(manager, wood.log, true);
-                BeamsWoodTypeRegistry.registerResolved(item, wood.log, textures);
-                sink.addItemModel(BuiltInRegistries.ITEM.getKey(item), logBeamItemModel(textures));
-            });
+            for (var entry : logBeamSets) {
+                entry.items.forEach((wood, item) -> {
+                    Block source = logSource(wood, item);
+                    var textures = resolveTextures(manager, source, true);
+                    BeamsWoodTypeRegistry.registerResolved(item, source, textures);
+                    sink.addItemModel(BuiltInRegistries.ITEM.getKey(item), logBeamItemModel(textures));
+                });
+            }
         });
     }
 
@@ -232,7 +252,7 @@ public final class BeamsEveryCompatModule extends SimpleModule {
 
     @Override
     public int bloatAmount() {
-        return beamItems.items.size() + logBeamItems.items.size();
+        return beamItems.items.size() + logBeamSets.stream().mapToInt(entry -> entry.items.size()).sum();
     }
 
     @Override

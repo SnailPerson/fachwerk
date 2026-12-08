@@ -54,7 +54,8 @@ public final class BeamsWoodTypeRegistry {
             default -> wood + "_log";
         } : wood + "_planks";
 
-        Block fallback = material.log() ? Blocks.OAK_LOG : Blocks.OAK_PLANKS;
+        if (material.stripped()) path = "stripped_" + path;
+        Block fallback = material.stripped() ? Blocks.STRIPPED_OAK_LOG : material.log() ? Blocks.OAK_LOG : Blocks.OAK_PLANKS;
         ResourceLocation id = ResourceLocation.tryBuild(ResourceLocation.DEFAULT_NAMESPACE, path);
         return id == null ? fallback : BuiltInRegistries.BLOCK.getOptional(id).orElse(fallback);
     }
