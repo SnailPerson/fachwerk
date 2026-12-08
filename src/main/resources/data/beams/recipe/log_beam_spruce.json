@@ -14,6 +14,7 @@
     }
   },
   "result": {
-    "id": "beams:log_beam_spruce"
+    "id": "beams:log_beam_spruce",
+    "count": 4
   }
 }

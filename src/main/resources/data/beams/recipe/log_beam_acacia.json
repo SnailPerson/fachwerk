@@ -14,6 +14,7 @@
     }
   },
   "result": {
-    "id": "beams:log_beam_acacia"
+    "id": "beams:log_beam_acacia",
+    "count": 4
   }
 }

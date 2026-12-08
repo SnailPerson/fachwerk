@@ -14,6 +14,7 @@
     }
   },
   "result": {
-    "id": "beams:log_beam_cherry"
+    "id": "beams:log_beam_cherry",
+    "count": 4
   }
 }

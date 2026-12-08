@@ -14,6 +14,7 @@
     }
   },
   "result": {
-    "id": "beams:log_beam_crimson"
+    "id": "beams:log_beam_crimson",
+    "count": 4
   }
 }

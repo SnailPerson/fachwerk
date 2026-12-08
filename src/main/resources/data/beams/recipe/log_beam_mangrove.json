@@ -14,6 +14,7 @@
     }
   },
   "result": {
-    "id": "beams:log_beam_mangrove"
+    "id": "beams:log_beam_mangrove",
+    "count": 4
   }
 }

@@ -103,7 +103,7 @@ public final class BeamsEveryCompatModule extends SimpleModule {
                 var pattern = ShapedRecipePattern.of(
                         Map.of('L', Ingredient.of(woodType.log), 'B', Ingredient.of(BeamsItems.NORMAL_BEAMS)),
                         "L", "B");
-                sink.addRecipe(new ShapedRecipe("", CraftingBookCategory.BUILDING, pattern, new ItemStack(item)),
+                sink.addRecipe(new ShapedRecipe("", CraftingBookCategory.BUILDING, pattern, new ItemStack(item, 4)),
                         BuiltInRegistries.ITEM.getKey(item));
             });
         });

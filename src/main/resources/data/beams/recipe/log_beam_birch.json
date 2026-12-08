@@ -14,6 +14,7 @@
     }
   },
   "result": {
-    "id": "beams:log_beam_birch"
+    "id": "beams:log_beam_birch",
+    "count": 4
   }
 }
