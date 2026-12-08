@@ -10,6 +10,7 @@
     "beams:beam_cherry",
     "beams:beam_crimson",
     "beams:beam_warped",
-    "beams:beam_bamboo"
+    "beams:beam_bamboo",
+    { "id": "#fachwerk:compat_normal_beams", "required": false }
   ]
 }

@@ -1,8 +1,0 @@
-{
-  "required": true,
-  "package": "com.syl.beams.mixin",
-  "compatibilityLevel": "JAVA_17",
-  "mixins": ["ResultSlotMixin"],
-  "client": ["MinecraftAttackMixin", "AnchorParticlesMixin"],
-  "injectors": { "defaultRequire": 1 }
-}

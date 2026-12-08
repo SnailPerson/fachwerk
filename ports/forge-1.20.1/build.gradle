@@ -16,7 +16,7 @@ legacyForge {
         }
     }
     mods {
-        beams { sourceSet sourceSets.main }
+        fachwerk { sourceSet sourceSets.main }
     }
 }
 

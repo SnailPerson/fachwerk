@@ -3,28 +3,28 @@ loaderVersion = "[1,)"
 license = "MIT"
 
 [[mods]]
-modId = "beams"
+modId = "fachwerk"
 version = "${file.jarVersion}"
-displayName = "Beams"
-logoFile = "beams.png"
+displayName = "Fachwerk"
+logoFile = "fachwerk.png"
 authors = "Syl"
 description = "Angled support beams for Minecraft."
 
-[[dependencies.beams]]
+[[dependencies.fachwerk]]
 modId = "neoforge"
 type = "required"
 versionRange = "[21.1.0,)"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.beams]]
+[[dependencies.fachwerk]]
 modId = "minecraft"
 type = "required"
 versionRange = "[1.21.1,1.22)"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.beams]]
+[[dependencies.fachwerk]]
 modId = "sable"
 type = "optional"
 ordering = "AFTER"

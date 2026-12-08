@@ -28,7 +28,7 @@ neoForge {
     }
 
     mods {
-        beams {
+        fachwerk {
             sourceSet sourceSets.main
         }
     }

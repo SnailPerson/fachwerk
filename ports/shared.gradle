@@ -8,7 +8,7 @@ new File(baseProject, 'gradle.properties').withInputStream { baseSettings.load(i
 
 group = baseSettings.mod_group
 version = baseSettings.mod_version
-base.archivesName = "beams-${loaderName}-${minecraftVersion}"
+base.archivesName = "fachwerk-${loaderName}-${minecraftVersion}"
 
 repositories {
     mavenCentral()
@@ -35,7 +35,7 @@ def beamSources = fileTree(new File(baseProject, 'src/main/java')) {
     include '**/blocks/beam/BeamAnchorBlock.java', '**/items/*.java', '**/targeting/*.java'
     include '**/client/renderer/beam/*.java', '**/client/event/BeamHighlightRenderer.java'
     include '**/client/event/BeamMiningHandler.java', '**/event/BeamBreakHandler.java', '**/event/BeamHeldItemWatcher.java'
-    include '**/registry/BeamsWoodTypeRegistry.java', '**/compat/everycomp/BeamsEveryCompatModule.java'
+    include '**/registry/FachwerkWoodTypeRegistry.java', '**/compat/everycomp/FachwerkEveryCompatModule.java'
     if (legacy) {
         include '**/compat/create/BeamContraptionMovementBehavior.java', '**/compat/create/CreateCompatLoader.java'
     }

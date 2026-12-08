@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "id": "beams",
+  "id": "fachwerk",
   "version": "${version}",
-  "name": "Beams",
+  "name": "Fachwerk",
   "description": "Place decorative beams and log beams at any angle.",
   "authors": ["Syl"],
   "license": "MIT",
-  "icon": "beams.png",
+  "icon": "fachwerk.png",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.syl.beams.fabric.BeamsFabric"],
-    "client": ["com.syl.beams.fabric.BeamsFabricClient"]
+    "main": ["com.syl.fachwerk.fabric.FachwerkFabric"],
+    "client": ["com.syl.fachwerk.fabric.FachwerkFabricClient"]
   },
-  "mixins": ["beams-fabric.mixins.json"],
+  "mixins": ["fachwerk-fabric.mixins.json"],
   "depends": {
     "fabricloader": ">=0.17.2",
     "fabric-api": "*",

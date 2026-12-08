@@ -1,5 +1,5 @@
 {
-  "itemGroup.beams": "Beams",
+  "itemGroup.fachwerk": "Fachwerk",
   "block.beams.beam_anchor": "Beam",
   "tag.item.beams.beams": "Beams",
   "item.beams.beam.not_enough": "Need %s more %s",
