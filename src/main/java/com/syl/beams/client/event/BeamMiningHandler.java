@@ -1,9 +1,7 @@
 package com.syl.beams.client.event;
 
-import com.syl.beams.BeamsMod;
-import com.syl.beams.attachment.BeamsAttachments;
-import com.syl.beams.network.beam.BeamBreakRequestPayload;
 import com.syl.beams.targeting.BeamTargeting;
+import com.syl.beams.platform.BeamRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -15,13 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
-@EventBusSubscriber(modid = BeamsMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public final class BeamMiningHandler {
 
     private BeamMiningHandler() {}
@@ -31,8 +23,7 @@ public final class BeamMiningHandler {
     private static float progress = 0.0F;
     private static int ticks = 0;
 
-    @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
+    public static void tick() {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         Level level = mc.level;
@@ -42,19 +33,19 @@ public final class BeamMiningHandler {
             return;
         }
 
-        if (player.getData(BeamsAttachments.BEAM_PLACEMENT).isPresent()) {
+        if (BeamRuntime.pending(player).isPresent()) {
             reset(level, player);
             return;
         }
 
-        if (!mc.options.keyAttack.isDown()) {
+        if (mc.screen != null || player.isSpectator() || !mc.options.keyAttack.isDown()) {
             reset(level, player);
             return;
         }
 
         Vec3 rayOrigin = player.getEyePosition(1.0F);
         Vec3 rayLook = player.getViewVector(1.0F);
-        double reach = player.blockInteractionRange();
+        double reach = BeamRuntime.reach(player);
         Vec3 rayEnd = rayOrigin.add(rayLook.scale(reach));
 
         var found = BeamTargeting.findClient(level, rayOrigin, rayEnd);
@@ -92,7 +83,7 @@ public final class BeamMiningHandler {
         level.destroyBlockProgress(player.getId(), targetPos, (int) (progress * 10.0F) - 1);
 
         if (progress >= 1.0F) {
-            PacketDistributor.sendToServer(new BeamBreakRequestPayload());
+            BeamRuntime.sendBreakRequest();
             reset(level, player);
         }
     }

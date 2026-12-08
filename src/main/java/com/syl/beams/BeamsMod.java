@@ -4,7 +4,7 @@ import com.syl.beams.attachment.BeamsAttachments;
 import com.syl.beams.compat.everycomp.EveryCompatLoader;
 import com.syl.beams.compat.create.CreateCompat;
 import com.syl.beams.network.BeamsNetworking;
-import com.syl.beams.recipe.BeamCarvingRecipe;
+import com.syl.beams.platform.BeamRecipes;
 import com.syl.beams.registry.BeamsBlockEntities;
 import com.syl.beams.registry.BeamsBlocks;
 import com.syl.beams.registry.BeamsCreativeTab;
@@ -12,6 +12,7 @@ import com.syl.beams.registry.BeamsItems;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 
@@ -26,7 +27,7 @@ public class BeamsMod {
         BeamsItems.ITEMS.register(modEventBus);
         BeamsCreativeTab.TABS.register(modEventBus);
         BeamsAttachments.register(modEventBus);
-        BeamCarvingRecipe.SERIALIZERS.register(modEventBus);
+        BeamRecipes.SERIALIZERS.register(modEventBus);
 
         modEventBus.addListener(BeamsNetworking::register);
         modEventBus.addListener(BeamsMod::commonSetup);
@@ -34,6 +35,10 @@ public class BeamsMod {
         modContainer.registerConfig(ModConfig.Type.CLIENT, BeamsConfig.SPEC);
 
         EveryCompatLoader.init();
+    }
+
+    public static boolean isLoaded(String modId) {
+        return ModList.get().isLoaded(modId);
     }
 
     private static void commonSetup(FMLCommonSetupEvent event) {

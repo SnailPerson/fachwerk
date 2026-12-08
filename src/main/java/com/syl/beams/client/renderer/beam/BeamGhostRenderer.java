@@ -1,13 +1,13 @@
 package com.syl.beams.client.renderer.beam;
 
 import com.syl.beams.BeamsConfig;
-import com.syl.beams.BeamsMod;
 import com.syl.beams.attachment.BeamPlacementData;
-import com.syl.beams.attachment.BeamsAttachments;
 import com.syl.beams.compat.sable.SableCompat;
 import com.syl.beams.compat.sable.SableRayCompat;
 import com.syl.beams.items.BeamItem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.syl.beams.platform.BeamRuntime;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -18,14 +18,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 import java.util.Optional;
 
-@EventBusSubscriber(modid = BeamsMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public final class BeamGhostRenderer {
 
     private BeamGhostRenderer() {}
@@ -45,9 +40,7 @@ public final class BeamGhostRenderer {
         return 2 + (fullSegments * 4) + (remainder > 0 ? 4 : 0);
     }
 
-    @SubscribeEvent
-    public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+    public static void render(PoseStack poseStack, Camera camera, float partialTick) {
 
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
@@ -56,7 +49,7 @@ public final class BeamGhostRenderer {
         ItemStack held = player.getMainHandItem();
         if (!(held.getItem() instanceof BeamItem)) return;
 
-        Optional<BeamPlacementData> pendingOpt = player.getData(BeamsAttachments.BEAM_PLACEMENT);
+        Optional<BeamPlacementData> pendingOpt = BeamRuntime.pending(player);
         if (pendingOpt.isEmpty()) {
             lastQuadCount = -1;
             currentPitch = BASE_PITCH;
@@ -100,16 +93,14 @@ public final class BeamGhostRenderer {
         Vec3 renderStart = startWorld;
         Vec3 renderTarget = lookTarget;
         if (SableCompat.isLoaded()) {
-            float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
             renderStart = SableRayCompat.toRenderSpace(mc.level, pending.anchorBlockPos(), partialTick, startWorld);
             if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult bhr2) {
                 renderTarget = SableRayCompat.toRenderSpace(mc.level, bhr2.getBlockPos(), partialTick, lookTarget);
             }
         }
 
-        Vec3 cam = event.getCamera().getPosition();
+        Vec3 cam = camera.getPosition();
 
-        PoseStack poseStack = event.getPoseStack();
         poseStack.pushPose();
         poseStack.translate(-cam.x, -cam.y, -cam.z);
 

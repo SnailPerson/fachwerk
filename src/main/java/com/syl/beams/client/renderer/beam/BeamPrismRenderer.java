@@ -4,7 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.syl.beams.items.BeamMaterial;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import com.syl.beams.platform.BeamLighting;
+import com.syl.beams.platform.BeamVertices;
+import net.minecraft.util.Mth;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.Level;
@@ -62,13 +64,13 @@ public final class BeamPrismRenderer {
             Vec3 normal = computeNormal(p);
             float nx = (float) normal.x, ny = (float) normal.y, nz = (float) normal.z;
 
-            float shade = level.getShade(nx, ny, nz, true);
+            float shade = BeamLighting.shade(level, nx, ny, nz);
             int cr = clamp255((int) (r * shade));
             int cg = clamp255((int) (g * shade));
             int cb = clamp255((int) (b * shade));
 
             Vec3 cornerCentroidLocal = p[0].add(p[1]).add(p[2]).add(p[3]).scale(0.25);
-            double t = Math.clamp(cornerCentroidLocal.subtract(startLocal).dot(axisDir), 0.0, axisLength);
+            double t = Mth.clamp(cornerCentroidLocal.subtract(startLocal).dot(axisDir), 0.0, axisLength);
             Vec3 centerlineWorld = worldOrigin.add(startLocal).add(axisDir.scale(t));
             BlockPos basePos = BlockPos.containing(centerlineWorld);
 
@@ -96,36 +98,12 @@ public final class BeamPrismRenderer {
             BlockAndTintGetter level,
             int alpha
     ) {
-        Matrix4f pose = poseStack.last().pose();
         PoseStack.Pose poseEntry = poseStack.last();
 
         for (CachedQuad q : quads) {
             int packedLight = LevelRenderer.getLightColor(level, resolveLightPos(level, q.basePos()));
 
-            consumer.addVertex(pose, (float) q.p0().x, (float) q.p0().y, (float) q.p0().z)
-                    .setColor(q.cr(), q.cg(), q.cb(), alpha)
-                    .setUv(q.u0(), q.v0())
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(packedLight)
-                    .setNormal(poseEntry, q.nx(), q.ny(), q.nz());
-            consumer.addVertex(pose, (float) q.p1().x, (float) q.p1().y, (float) q.p1().z)
-                    .setColor(q.cr(), q.cg(), q.cb(), alpha)
-                    .setUv(q.u1(), q.v1())
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(packedLight)
-                    .setNormal(poseEntry, q.nx(), q.ny(), q.nz());
-            consumer.addVertex(pose, (float) q.p2().x, (float) q.p2().y, (float) q.p2().z)
-                    .setColor(q.cr(), q.cg(), q.cb(), alpha)
-                    .setUv(q.u2(), q.v2())
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(packedLight)
-                    .setNormal(poseEntry, q.nx(), q.ny(), q.nz());
-            consumer.addVertex(pose, (float) q.p3().x, (float) q.p3().y, (float) q.p3().z)
-                    .setColor(q.cr(), q.cg(), q.cb(), alpha)
-                    .setUv(q.u3(), q.v3())
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(packedLight)
-                    .setNormal(poseEntry, q.nx(), q.ny(), q.nz());
+            renderQuad(consumer, poseEntry, q, packedLight, alpha);
         }
     }
 
@@ -137,38 +115,21 @@ public final class BeamPrismRenderer {
             Matrix4f lightTransform,
             int alpha
     ) {
-        Matrix4f pose = poseStack.last().pose();
         PoseStack.Pose poseEntry = poseStack.last();
 
         for (CachedQuad q : quads) {
             BlockPos realPos = toRealWorldPos(lightTransform, q.basePos());
             int packedLight = LevelRenderer.getLightColor(realLevel, realPos);
 
-            consumer.addVertex(pose, (float) q.p0().x, (float) q.p0().y, (float) q.p0().z)
-                    .setColor(q.cr(), q.cg(), q.cb(), alpha)
-                    .setUv(q.u0(), q.v0())
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(packedLight)
-                    .setNormal(poseEntry, q.nx(), q.ny(), q.nz());
-            consumer.addVertex(pose, (float) q.p1().x, (float) q.p1().y, (float) q.p1().z)
-                    .setColor(q.cr(), q.cg(), q.cb(), alpha)
-                    .setUv(q.u1(), q.v1())
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(packedLight)
-                    .setNormal(poseEntry, q.nx(), q.ny(), q.nz());
-            consumer.addVertex(pose, (float) q.p2().x, (float) q.p2().y, (float) q.p2().z)
-                    .setColor(q.cr(), q.cg(), q.cb(), alpha)
-                    .setUv(q.u2(), q.v2())
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(packedLight)
-                    .setNormal(poseEntry, q.nx(), q.ny(), q.nz());
-            consumer.addVertex(pose, (float) q.p3().x, (float) q.p3().y, (float) q.p3().z)
-                    .setColor(q.cr(), q.cg(), q.cb(), alpha)
-                    .setUv(q.u3(), q.v3())
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(packedLight)
-                    .setNormal(poseEntry, q.nx(), q.ny(), q.nz());
+            renderQuad(consumer, poseEntry, q, packedLight, alpha);
         }
+    }
+
+    private static void renderQuad(VertexConsumer consumer, PoseStack.Pose pose, CachedQuad q, int light, int alpha) {
+        BeamVertices.face(consumer, pose, q.p0(), q.cr(), q.cg(), q.cb(), alpha, q.u0(), q.v0(), light, q.nx(), q.ny(), q.nz());
+        BeamVertices.face(consumer, pose, q.p1(), q.cr(), q.cg(), q.cb(), alpha, q.u1(), q.v1(), light, q.nx(), q.ny(), q.nz());
+        BeamVertices.face(consumer, pose, q.p2(), q.cr(), q.cg(), q.cb(), alpha, q.u2(), q.v2(), light, q.nx(), q.ny(), q.nz());
+        BeamVertices.face(consumer, pose, q.p3(), q.cr(), q.cg(), q.cb(), alpha, q.u3(), q.v3(), light, q.nx(), q.ny(), q.nz());
     }
 
     private static BlockPos toRealWorldPos(Matrix4f lightTransform, BlockPos localPos) {

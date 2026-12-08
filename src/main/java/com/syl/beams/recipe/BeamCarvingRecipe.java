@@ -2,9 +2,7 @@ package com.syl.beams.recipe;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.syl.beams.BeamsMod;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,19 +14,12 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
-import net.neoforged.neoforge.common.CommonHooks;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import com.syl.beams.platform.BeamRecipes;
 
 import java.util.Map;
-import java.util.function.Supplier;
 
 public final class BeamCarvingRecipe extends ShapedRecipe {
-    public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
-            DeferredRegister.create(Registries.RECIPE_SERIALIZER, BeamsMod.MOD_ID);
-
-    private static final Supplier<RecipeSerializer<BeamCarvingRecipe>> SERIALIZER =
-            SERIALIZERS.register("carving", Serializer::new);
-
+    public static final String RESULT_ITEM_KEY = "id";
     private final Ingredient plank;
     private final ItemStack beams;
 
@@ -42,7 +33,7 @@ public final class BeamCarvingRecipe extends ShapedRecipe {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return SERIALIZER.get();
+        return BeamRecipes.CARVING.get();
     }
 
     @Override
@@ -50,7 +41,7 @@ public final class BeamCarvingRecipe extends ShapedRecipe {
         NonNullList<ItemStack> remaining = super.getRemainingItems(input);
         // grid gets cropped on a match so slot 0 is the axe
         ItemStack axe = input.getItem(0).copyWithCount(1);
-        if (CommonHooks.getCraftingPlayer() instanceof ServerPlayer player) {
+        if (BeamRecipes.craftingPlayer() instanceof ServerPlayer player) {
             axe.hurtAndBreak(1, player.serverLevel(), player, item -> {});
         } else if (axe.isDamageableItem()) {
             axe.setDamageValue(axe.getDamageValue() + 1);
@@ -62,7 +53,7 @@ public final class BeamCarvingRecipe extends ShapedRecipe {
         return remaining;
     }
 
-    private static final class Serializer implements RecipeSerializer<BeamCarvingRecipe> {
+    public static final class Serializer implements RecipeSerializer<BeamCarvingRecipe> {
         private static final MapCodec<BeamCarvingRecipe> CODEC = RecordCodecBuilder.mapCodec(instance ->
                 instance.group(
                         Ingredient.CODEC_NONEMPTY.fieldOf("plank").forGetter(recipe -> recipe.plank),

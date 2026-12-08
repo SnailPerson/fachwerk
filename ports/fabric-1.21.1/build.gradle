@@ -1,0 +1,17 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.16.3'
+}
+
+ext.minecraftVersion = '1.21.1'
+ext.fabricApiVersion = '0.116.15+1.21.1'
+apply from: rootProject.file('fabric.gradle')
+
+dependencies {
+    modCompileOnly('dev.ryanhcode.sable:sable-fabric-1.21.1:2.0.0') { transitive = false }
+    modCompileOnly('dev.ryanhcode.sable-companion:sable-companion-fabric-1.21.1:1.6.0') { transitive = false }
+}
+
+dependencies {
+    modCompileOnly('maven.modrinth:every-compat:Q0sVyRBb') { transitive = false }
+    modCompileOnly('maven.modrinth:moonlight:76cdJwLO') { transitive = false }
+}

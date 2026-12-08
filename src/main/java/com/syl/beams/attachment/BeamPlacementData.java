@@ -3,12 +3,8 @@ package com.syl.beams.attachment;
 import com.syl.beams.items.BeamMaterial;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.phys.Vec3;
 
 public record BeamPlacementData(
@@ -36,26 +32,6 @@ public record BeamPlacementData(
             BlockPos.CODEC.fieldOf("resolvedAnchorPos").forGetter(BeamPlacementData::resolvedAnchorPos),
             BeamMaterial.CODEC.forGetter(BeamPlacementData::material)
     ).apply(inst, BeamPlacementData::new));
-
-    private record UVD(int u, int v, int d) {}
-
-    private static final StreamCodec<ByteBuf, UVD> UVD_STREAM_CODEC =
-            ByteBufCodecs.VAR_INT.map(
-                    packed -> new UVD((packed >> 8) & 0xFF, (packed >> 4) & 0xF, packed & 0xF),
-                    uvd -> (uvd.u() << 8) | (uvd.v() << 4) | uvd.d()
-            );
-
-    public static final StreamCodec<FriendlyByteBuf, BeamPlacementData> STREAM_CODEC =
-            StreamCodec.composite(
-                    BlockPos.STREAM_CODEC, BeamPlacementData::pos,
-                    Direction.STREAM_CODEC, BeamPlacementData::face,
-                    UVD_STREAM_CODEC, bpd -> new UVD(bpd.u(), bpd.v(), bpd.d()),
-                    ByteBufCodecs.INT, BeamPlacementData::linkId,
-                    BlockPos.STREAM_CODEC, BeamPlacementData::resolvedAnchorPos,
-                    BeamMaterial.STREAM_CODEC, BeamPlacementData::material,
-                    (pos, face, uvd, linkId, anchor, material) ->
-                            new BeamPlacementData(pos, face, uvd.u(), uvd.v(), uvd.d(), linkId, anchor, material)
-            );
 
     public Vec3 toWorldVec3() {
         return snapToWorld(pos, face, u, v, d);
@@ -100,7 +76,7 @@ public record BeamPlacementData(
         int u = (int) Math.round(rawU * 4 + 2);
         int v = (int) Math.round(rawV * 4 + 2);
         int d = (int) Math.round(rawD * 4 + 2);
-        return new int[]{ Math.clamp(u, 0, 4), Math.clamp(v, 0, 4), Math.clamp(d, 0, 4) };
+        return new int[]{ net.minecraft.util.Mth.clamp(u, 0, 4), net.minecraft.util.Mth.clamp(v, 0, 4), net.minecraft.util.Mth.clamp(d, 0, 4) };
     }
 
     public int itemsRequired(Vec3 targetWorld) {

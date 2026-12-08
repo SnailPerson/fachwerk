@@ -1,0 +1,23 @@
+ext.loaderName = 'fabric'
+apply from: rootProject.file('shared.gradle')
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://maven.ryanhcode.dev/releases' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.17.2'
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+}
+
+loom {
+    runs {
+        server {
+            server()
+            programArg 'nogui'
+        }
+    }
+}

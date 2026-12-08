@@ -1,6 +1,5 @@
 package com.syl.beams.client.event;
 
-import com.syl.beams.BeamsMod;
 import com.syl.beams.blockentities.BeamBlockEntity;
 import com.syl.beams.blocks.beam.BeamAnchorBlock;
 import com.syl.beams.client.renderer.beam.BeamGeometry;
@@ -9,6 +8,9 @@ import com.syl.beams.compat.sable.SableRayCompat;
 import com.syl.beams.targeting.BeamTargeting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.syl.beams.platform.BeamRuntime;
+import com.syl.beams.platform.BeamVertices;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -18,15 +20,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderHighlightEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 import java.util.Optional;
 
-@EventBusSubscriber(modid = BeamsMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public final class BeamHighlightRenderer {
 
     private BeamHighlightRenderer() {}
@@ -35,66 +31,50 @@ public final class BeamHighlightRenderer {
 
     private static final float OUTLINE_SCALE = 1.001f;
 
-    @SubscribeEvent
-    public static void onRenderBlockHighlight(RenderHighlightEvent.Block event) {
+    public static boolean suppressOutline(BlockPos pos, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
-        Level level = mc.level;
-        Player player = mc.player;
-        if (level == null || player == null) return;
-
-        BlockPos pos = event.getTarget().getBlockPos();
-        if (level.getBlockState(pos).getBlock() instanceof BeamAnchorBlock) {
-            event.setCanceled(true);
-            return;
-        }
-
-        if (beamTargetedByOwnRaycast(level, player, event.getDeltaTracker().getGameTimeDeltaPartialTick(true))) {
-            event.setCanceled(true);
-        }
+        if (mc.level == null || mc.player == null) return false;
+        return mc.level.getBlockState(pos).getBlock() instanceof BeamAnchorBlock
+                || beamTargetedByOwnRaycast(mc.level, mc.player, partialTick);
     }
 
     private static boolean beamTargetedByOwnRaycast(Level level, Player player, float partialTick) {
         Vec3 rayOrigin = player.getEyePosition(partialTick);
         Vec3 rayLook = player.getViewVector(partialTick);
-        double reach = player.blockInteractionRange();
+        double reach = BeamRuntime.reach(player);
         Vec3 rayEnd = rayOrigin.add(rayLook.scale(reach));
         return BeamTargeting.findClient(level, rayOrigin, rayEnd).isPresent();
     }
 
-    @SubscribeEvent
-    public static void onRenderGuiPre(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre event) {
+    public static void updateCrosshair(float partialTick) {
         Minecraft mc = Minecraft.getInstance();
         Level level = mc.level;
         Player player = mc.player;
         if (level == null || player == null) return;
 
-        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
         Vec3 rayOrigin = player.getEyePosition(partialTick);
         Vec3 rayLook = player.getViewVector(partialTick);
-        double reach = player.blockInteractionRange();
+        double reach = BeamRuntime.reach(player);
         Vec3 rayEnd = rayOrigin.add(rayLook.scale(reach));
 
         Optional<BeamTargeting.Result> found = BeamTargeting.findClient(level, rayOrigin, rayEnd);
         if (found.isEmpty()) return;
 
-        Direction face = Direction.getNearest(-rayLook.x, -rayLook.y, -rayLook.z);
+        Direction face = Direction.getNearest((float) -rayLook.x, (float) -rayLook.y, (float) -rayLook.z);
         mc.hitResult = new BlockHitResult(found.get().hitPoint(), face, found.get().pos(), false);
     }
 
-    @SubscribeEvent
-    public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+    public static void render(PoseStack poseStack, Camera camera, float partialTick) {
 
         Minecraft mc = Minecraft.getInstance();
         Level level = mc.level;
         if (level == null || mc.player == null) return;
         if (mc.options.hideGui || mc.player.isSpectator()) return;
 
-        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
 
         Vec3 rayOrigin = mc.player.getEyePosition(partialTick);
         Vec3 rayLook = mc.player.getViewVector(partialTick);
-        double reach = mc.player.blockInteractionRange();
+        double reach = BeamRuntime.reach(mc.player);
         Vec3 rayEnd = rayOrigin.add(rayLook.scale(reach));
 
         Optional<BeamTargeting.Result> found = BeamTargeting.findClient(level, rayOrigin, rayEnd);
@@ -115,9 +95,8 @@ public final class BeamHighlightRenderer {
         BeamGeometry.Corners corners = BeamGeometry.computeCorners(start, end, targeted.material.width(), OUTLINE_SCALE);
         if (corners == null) return;
 
-        Vec3 cam = event.getCamera().getPosition();
+        Vec3 cam = camera.getPosition();
 
-        PoseStack poseStack = event.getPoseStack();
         poseStack.pushPose();
         poseStack.translate(-cam.x, -cam.y, -cam.z);
 
@@ -159,11 +138,7 @@ public final class BeamHighlightRenderer {
             dx /= len; dy /= len; dz /= len;
         }
 
-        consumer.addVertex(pose, (float) a.x, (float) a.y, (float) a.z)
-                .setColor(OUTLINE_R, OUTLINE_G, OUTLINE_B, OUTLINE_A)
-                .setNormal(pose, dx, dy, dz);
-        consumer.addVertex(pose, (float) b.x, (float) b.y, (float) b.z)
-                .setColor(OUTLINE_R, OUTLINE_G, OUTLINE_B, OUTLINE_A)
-                .setNormal(pose, dx, dy, dz);
+        BeamVertices.line(consumer, pose, a, OUTLINE_R, OUTLINE_G, OUTLINE_B, OUTLINE_A, dx, dy, dz);
+        BeamVertices.line(consumer, pose, b, OUTLINE_R, OUTLINE_G, OUTLINE_B, OUTLINE_A, dx, dy, dz);
     }
 }

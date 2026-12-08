@@ -5,10 +5,9 @@ import com.syl.beams.blocks.beam.BeamAnchorBlock;
 import com.syl.beams.compat.sable.SableCompat;
 import com.syl.beams.compat.sable.SableRayCompat;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
@@ -59,9 +58,12 @@ public final class BeamTargeting {
     }
 
     private static boolean isOccluded(Level level, Vec3 from, Vec3 to) {
-        ClipContext ctx = new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty());
-        BlockHitResult result = level.clip(ctx);
-        if (result.getType() != HitResult.Type.BLOCK) return false;
+        BlockHitResult result = BlockGetter.traverseBlocks(from, to, level, (world, pos) -> {
+            var state = world.getBlockState(pos);
+            var shape = state.getCollisionShape(world, pos, CollisionContext.empty());
+            return world.clipWithInteractionOverride(from, to, pos, shape, state);
+        }, world -> null);
+        if (result == null) return false;
 
         double solidDistSq = from.distanceToSqr(result.getLocation());
         double targetDistSq = from.distanceToSqr(to);

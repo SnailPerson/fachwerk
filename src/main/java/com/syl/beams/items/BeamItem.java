@@ -1,12 +1,11 @@
 package com.syl.beams.items;
 
 import com.syl.beams.attachment.BeamPlacementData;
-import com.syl.beams.attachment.BeamsAttachments;
 import com.syl.beams.blockentities.BeamBlockEntity;
 import com.syl.beams.blocks.beam.BeamAnchorBlock;
 import com.syl.beams.compat.sable.SableCompat;
 import com.syl.beams.compat.sable.SableRayCompat;
-import com.syl.beams.network.beam.BeamSyncPayload;
+import com.syl.beams.platform.BeamRuntime;
 import com.syl.beams.registry.BeamsBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,7 +24,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Optional;
 
@@ -61,7 +59,7 @@ public class BeamItem extends Item {
         int[] uvd = BeamPlacementData.snapHit(hitLoc, clickedPos, face);
         BeamPlacementData clicked = BeamPlacementData.of(clickedPos, face, uvd[0], uvd[1], uvd[2]);
 
-        Optional<BeamPlacementData> existing = sp.getData(BeamsAttachments.BEAM_PLACEMENT);
+        Optional<BeamPlacementData> existing = BeamRuntime.pending(sp);
 
         if (existing.isEmpty()) {
             return placeStart(sp, level, ctx, clicked);
@@ -76,7 +74,7 @@ public class BeamItem extends Item {
     }
 
     public static BlockHitResult raytraceSkippingAnchors(Level level, Player player) {
-        double reach = player.blockInteractionRange();
+        double reach = BeamRuntime.reach(player);
         Vec3 eye = player.getEyePosition(1.0F);
         Vec3 look = player.getViewVector(1.0F);
         Vec3 to = eye.add(look.scale(reach));
@@ -191,9 +189,7 @@ public class BeamItem extends Item {
 
         level.playSound(null, anchorPos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
 
-        sp.setData(BeamsAttachments.BEAM_PLACEMENT, Optional.of(pending));
-
-        PacketDistributor.sendToPlayer(sp, new BeamSyncPayload(Optional.of(pending)));
+        BeamRuntime.setPending(sp, Optional.of(pending));
 
         return InteractionResult.CONSUME;
     }
@@ -216,7 +212,7 @@ public class BeamItem extends Item {
             return InteractionResult.FAIL;
         }
 
-        boolean infinite = sp.hasInfiniteMaterials();
+        boolean infinite = BeamRuntime.creative(sp);
 
         int itemsNeeded = infinite ? 0 : clicked.itemsRequired(startWorld);
 
@@ -236,8 +232,7 @@ public class BeamItem extends Item {
         if (!(level.getBlockEntity(startAnchorPos) instanceof BeamBlockEntity startBE)
                 || startBE.findLink(start.linkId()).isEmpty()) {
 
-            sp.setData(BeamsAttachments.BEAM_PLACEMENT, Optional.empty());
-            PacketDistributor.sendToPlayer(sp, new BeamSyncPayload(Optional.empty()));
+            BeamRuntime.setPending(sp, Optional.empty());
             return InteractionResult.FAIL;
         }
 
@@ -264,14 +259,13 @@ public class BeamItem extends Item {
             stack.shrink(itemsNeeded);
         }
 
-        sp.setData(BeamsAttachments.BEAM_PLACEMENT, Optional.empty());
-        PacketDistributor.sendToPlayer(sp, new BeamSyncPayload(Optional.empty()));
+        BeamRuntime.setPending(sp, Optional.empty());
 
         return InteractionResult.CONSUME;
     }
 
     public static boolean cancelPending(ServerPlayer sp) {
-        Optional<BeamPlacementData> existing = sp.getData(BeamsAttachments.BEAM_PLACEMENT);
+        Optional<BeamPlacementData> existing = BeamRuntime.pending(sp);
         if (existing.isEmpty()) return false;
 
         BeamPlacementData pending = existing.get();
@@ -283,8 +277,7 @@ public class BeamItem extends Item {
             }
 
         }
-        sp.setData(BeamsAttachments.BEAM_PLACEMENT, Optional.empty());
-        PacketDistributor.sendToPlayer(sp, new BeamSyncPayload(Optional.empty()));
+        BeamRuntime.setPending(sp, Optional.empty());
         return true;
     }
 

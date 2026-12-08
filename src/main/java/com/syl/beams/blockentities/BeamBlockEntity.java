@@ -2,16 +2,11 @@ package com.syl.beams.blockentities;
 
 import com.syl.beams.items.BeamMaterial;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import com.syl.beams.platform.BeamBlockEntityBase;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -24,7 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
-public class BeamBlockEntity extends BlockEntity {
+public class BeamBlockEntity extends BeamBlockEntityBase {
 
     private final List<BeamLink> links = new ArrayList<>();
     private int nextId = 0;
@@ -222,8 +217,7 @@ public class BeamBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveBeams(CompoundTag tag) {
         tag.putInt("nextId", nextId);
         ListTag list = new ListTag();
         for (BeamLink link : links) {
@@ -232,7 +226,7 @@ public class BeamBlockEntity extends BlockEntity {
             lt.putBoolean("isStart", link.isStart);
             writeVec3(lt, "self", link.selfVec);
             if (link.otherVec != null) writeVec3(lt, "other", link.otherVec);
-            if (link.partnerPos != null) lt.put("partner", NbtUtils.writeBlockPos(link.partnerPos));
+            if (link.partnerPos != null) writePosition(lt, "partner", link.partnerPos);
             lt.putInt("partnerLinkId", link.partnerLinkId);
             lt.putString("wood", link.material.woodType());
             if (link.material.log()) lt.putBoolean("log", true);
@@ -240,12 +234,11 @@ public class BeamBlockEntity extends BlockEntity {
             list.add(lt);
         }
         tag.put("links", list);
-        tag.put("capturedAnchorPos", NbtUtils.writeBlockPos(worldPosition));
+        writePosition(tag, "capturedAnchorPos", worldPosition);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadBeams(CompoundTag tag) {
         links.clear();
         nextId = tag.getInt("nextId");
         if (tag.contains("links")) {
@@ -255,14 +248,14 @@ public class BeamBlockEntity extends BlockEntity {
                 boolean isStart   = lt.getBoolean("isStart");
                 Vec3 self         = readVec3(lt, "self", Vec3.ZERO);
                 Vec3 other        = lt.contains("other") ? readVec3(lt, "other", null) : null;
-                BlockPos partner  = lt.contains("partner") ? NbtUtils.readBlockPos(lt, "partner").orElse(null) : null;
+                BlockPos partner  = lt.contains("partner") ? readPosition(lt, "partner") : null;
                 int partnerLinkId = lt.getInt("partnerLinkId");
                 long placedAt     = lt.contains("placedAt") ? lt.getLong("placedAt") : 0L;
                 links.add(new BeamLink(id, isStart, self, other, partner, partnerLinkId, readMaterial(lt), placedAt));
             }
         }
         capturedAnchorPos = tag.contains("capturedAnchorPos")
-                ? NbtUtils.readBlockPos(tag, "capturedAnchorPos").orElse(null)
+                ? readPosition(tag, "capturedAnchorPos")
                 : null;
         cachedBounds = null;
 
@@ -286,14 +279,13 @@ public class BeamBlockEntity extends BlockEntity {
         return new BeamMaterial(wood.isEmpty() ? "oak" : wood, linkTag.getBoolean("log"));
     }
 
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+    private static void writePosition(CompoundTag tag, String key, BlockPos pos) {
+        tag.putIntArray(key, new int[]{pos.getX(), pos.getY(), pos.getZ()});
     }
 
-    @Override
-    public @Nullable Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
+    private static @Nullable BlockPos readPosition(CompoundTag tag, String key) {
+        int[] coordinates = tag.getIntArray(key);
+        return coordinates.length == 3 ? new BlockPos(coordinates[0], coordinates[1], coordinates[2]) : null;
     }
 
     private static void writeVec3(CompoundTag tag, String key, Vec3 v) {

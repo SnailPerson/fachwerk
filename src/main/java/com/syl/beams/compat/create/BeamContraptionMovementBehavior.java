@@ -14,8 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.List;
 
@@ -26,7 +24,6 @@ public final class BeamContraptionMovementBehavior implements MovementBehaviour 
         return true;
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void renderInContraption(
             MovementContext context,

@@ -1,13 +1,12 @@
 package com.syl.beams.compat.everycomp;
 
 import com.syl.beams.BeamsMod;
-import com.syl.beams.compat.create.CreateCompat;
-import com.syl.beams.compat.create.CreateCompatLoader;
 import com.syl.beams.items.BeamItem;
 import com.syl.beams.items.BeamMaterial;
 import com.syl.beams.recipe.BeamCarvingRecipe;
 import com.syl.beams.registry.BeamsItems;
 import com.syl.beams.registry.BeamsWoodTypeRegistry;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -17,6 +16,7 @@ import net.mehvahdjukaar.every_compat.api.ItemOnlyEntrySet;
 import net.mehvahdjukaar.every_compat.api.SimpleModule;
 import net.mehvahdjukaar.moonlight.api.events.AfterLanguageLoadEvent;
 import net.mehvahdjukaar.moonlight.api.resources.RPUtils;
+import net.mehvahdjukaar.moonlight.api.resources.ResType;
 import net.mehvahdjukaar.moonlight.api.resources.pack.ResourceGenTask;
 import net.mehvahdjukaar.moonlight.api.set.BlockType;
 import net.mehvahdjukaar.moonlight.api.set.wood.VanillaWoodTypes;
@@ -26,16 +26,10 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.ShapedRecipe;
-import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.level.block.Block;
 
 import java.io.FileNotFoundException;
-import java.util.Map;
 import java.util.function.Consumer;
 
 public final class BeamsEveryCompatModule extends SimpleModule {
@@ -88,25 +82,64 @@ public final class BeamsEveryCompatModule extends SimpleModule {
     public void addDynamicServerResources(Consumer<ResourceGenTask> executor) {
         super.addDynamicServerResources(executor);
         executor.accept((manager, sink) -> {
-            boolean createLoaded = CreateCompat.isLoaded();
+            boolean createLoaded = BeamsMod.isLoaded("create");
             beamItems.items.forEach((woodType, item) -> {
                 ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item);
-                Ingredient plank = Ingredient.of(woodType.planks);
-                ItemStack beams = new ItemStack(item, 4);
-                sink.addRecipe(new BeamCarvingRecipe(plank, beams), itemId);
+                JsonObject plank = itemIngredient(woodType.planks);
+                JsonObject result = result(item);
+                JsonObject carving = new JsonObject();
+                carving.addProperty("type", "beams:carving");
+                carving.add("plank", plank);
+                carving.add("result", result);
+                sink.addJson(itemId, carving, ResType.RECIPES);
                 if (createLoaded) {
-                    ResourceLocation deployingId = itemId.withPrefix("deploying/");
-                    sink.addRecipe(CreateCompatLoader.deployingRecipe(deployingId, plank, beams), deployingId);
+                    JsonArray ingredients = new JsonArray();
+                    ingredients.add(plank);
+                    ingredients.add(tagIngredient("minecraft:axes"));
+                    JsonArray results = new JsonArray();
+                    results.add(result);
+                    JsonObject deploying = new JsonObject();
+                    deploying.addProperty("type", "create:deploying");
+                    deploying.add("ingredients", ingredients);
+                    deploying.add("results", results);
+                    sink.addJson(itemId.withPrefix("deploying/"), deploying, ResType.RECIPES);
                 }
             });
             logBeamItems.items.forEach((woodType, item) -> {
-                var pattern = ShapedRecipePattern.of(
-                        Map.of('L', Ingredient.of(woodType.log), 'B', Ingredient.of(BeamsItems.NORMAL_BEAMS)),
-                        "L", "B");
-                sink.addRecipe(new ShapedRecipe("", CraftingBookCategory.BUILDING, pattern, new ItemStack(item, 4)),
-                        BuiltInRegistries.ITEM.getKey(item));
+                JsonObject keys = new JsonObject();
+                keys.add("L", itemIngredient(woodType.log));
+                keys.add("B", tagIngredient(BeamsItems.NORMAL_BEAMS.location().toString()));
+                JsonArray pattern = new JsonArray();
+                pattern.add("L");
+                pattern.add("B");
+                JsonObject recipe = new JsonObject();
+                recipe.addProperty("type", "minecraft:crafting_shaped");
+                recipe.addProperty("category", "building");
+                recipe.add("pattern", pattern);
+                recipe.add("key", keys);
+                recipe.add("result", result(item));
+                sink.addJson(BuiltInRegistries.ITEM.getKey(item), recipe, ResType.RECIPES);
             });
         });
+    }
+
+    private static JsonObject itemIngredient(Block block) {
+        JsonObject ingredient = new JsonObject();
+        ingredient.addProperty("item", BuiltInRegistries.ITEM.getKey(block.asItem()).toString());
+        return ingredient;
+    }
+
+    private static JsonObject tagIngredient(String tag) {
+        JsonObject ingredient = new JsonObject();
+        ingredient.addProperty("tag", tag);
+        return ingredient;
+    }
+
+    private static JsonObject result(BeamItem item) {
+        JsonObject output = new JsonObject();
+        output.addProperty(BeamCarvingRecipe.RESULT_ITEM_KEY, BuiltInRegistries.ITEM.getKey(item).toString());
+        output.addProperty("count", 4);
+        return output;
     }
 
     @Override
@@ -208,7 +241,7 @@ public final class BeamsEveryCompatModule extends SimpleModule {
     }
 
     public static void registerIfPresent() {
-        if (net.neoforged.fml.ModList.get().isLoaded("everycomp")) {
+        if (BeamsMod.isLoaded("everycomp")) {
             EveryCompatAPI.registerModule(new BeamsEveryCompatModule());
         }
     }

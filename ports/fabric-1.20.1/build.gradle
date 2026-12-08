@@ -1,0 +1,18 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.16.3'
+}
+
+ext.minecraftVersion = '1.20.1'
+ext.fabricApiVersion = '0.92.6+1.20.1'
+apply from: rootProject.file('fabric.gradle')
+
+repositories {
+    maven { url = 'https://mvn.devos.one/snapshots' }
+    maven { url = 'https://mvn.devos.one/releases' }
+}
+
+dependencies {
+    modCompileOnly('com.simibubi.create:create-fabric:6.0.8.1+build.1744-mc1.20.1') { transitive = false }
+    modCompileOnly('maven.modrinth:every-compat:cJIcnKuC') { transitive = false }
+    modCompileOnly('maven.modrinth:moonlight:AHGZEddk') { transitive = false }
+}

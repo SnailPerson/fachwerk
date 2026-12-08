@@ -1,6 +1,6 @@
 package com.syl.beams.event;
 
-import com.syl.beams.BeamsMod;
+import com.syl.beams.platform.BeamRuntime;
 import com.syl.beams.blockentities.BeamBlockEntity;
 import com.syl.beams.blocks.beam.BeamAnchorBlock;
 import com.syl.beams.compat.sable.SableCompat;
@@ -14,16 +14,11 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-@EventBusSubscriber(modid = BeamsMod.MOD_ID)
 public final class BeamBreakHandler {
 
     private BeamBreakHandler() {}
@@ -43,20 +38,6 @@ public final class BeamBreakHandler {
         REMOVED_LAST
     }
 
-    @SubscribeEvent
-    public static void onBreak(BlockEvent.BreakEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
-        if (!(event.getPlayer() instanceof ServerPlayer sp)) return;
-        if (!(event.getState().getBlock() instanceof BeamAnchorBlock)) return;
-
-        Outcome outcome = breakOneLinkAt(sp, level, event.getPos());
-        switch (outcome) {
-
-            case ON_COOLDOWN, REMOVED_ONE, REMOVED_LAST -> event.setCanceled(true);
-            case NOT_APPLICABLE -> {  }
-        }
-    }
-
     public static Outcome breakOneLinkAt(ServerPlayer sp, ServerLevel level, BlockPos pos) {
         if (!(level.getBlockState(pos).getBlock() instanceof BeamAnchorBlock)) {
             return Outcome.NOT_APPLICABLE;
@@ -73,7 +54,7 @@ public final class BeamBreakHandler {
 
         Vec3 origin = sp.getEyePosition(1.0F);
         Vec3 look = sp.getViewVector(1.0F);
-        Vec3 end = origin.add(look.scale(sp.blockInteractionRange()));
+        Vec3 end = origin.add(look.scale(BeamRuntime.reach(sp)));
 
         Vec3 localOrigin = origin;
         Vec3 localEnd = end;
@@ -93,7 +74,7 @@ public final class BeamBreakHandler {
         BeamAnchorBlock.spawnBreakParticles(level, target);
         level.playSound(null, pos, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 1.0F, 1.0F);
 
-        if (!sp.hasInfiniteMaterials()) {
+        if (!BeamRuntime.creative(sp)) {
             Block.popResource(level, pos, new ItemStack(BeamsItems.getBeamItem(target.material),
                     BeamBlockEntity.itemCountFor(level, target)));
         }
@@ -123,8 +104,7 @@ public final class BeamBreakHandler {
         return Outcome.REMOVED_ONE;
     }
 
-    @SubscribeEvent
-    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST_REMOVAL_MS.remove(event.getEntity().getUUID());
+    public static void clearCooldown(ServerPlayer player) {
+        LAST_REMOVAL_MS.remove(player.getUUID());
     }
 }

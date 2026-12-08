@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "beams",
+  "version": "${version}",
+  "name": "Beams",
+  "description": "Place decorative beams and log beams at any angle.",
+  "authors": ["Syl"],
+  "license": "MIT",
+  "icon": "beams.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.syl.beams.fabric.BeamsFabric"],
+    "client": ["com.syl.beams.fabric.BeamsFabricClient"]
+  },
+  "mixins": ["beams-fabric.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.2",
+    "fabric-api": "*",
+    "minecraft": "${minecraftVersion}",
+    "java": ">=${javaVersion}"
+  }
+}

@@ -12,10 +12,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseEntityBlock;
+import com.syl.beams.platform.BeamAnchorBlockBase;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -32,11 +31,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Optional;
 
-public class BeamAnchorBlock extends BaseEntityBlock {
+public class BeamAnchorBlock extends BeamAnchorBlockBase {
 
     public static final BooleanProperty IS_START = BooleanProperty.create("is_start");
-
-    public static final MapCodec<BeamAnchorBlock> CODEC = simpleCodec(BeamAnchorBlock::new);
 
     private static final VoxelShape FALLBACK_SHAPE = Block.box(6, 6, 6, 10, 10, 10);
 
@@ -47,11 +44,6 @@ public class BeamAnchorBlock extends BaseEntityBlock {
     public BeamAnchorBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(IS_START, true));
-    }
-
-    @Override
-    protected MapCodec<? extends BeamAnchorBlock> codec() {
-        return CODEC;
     }
 
     @Override

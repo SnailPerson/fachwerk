@@ -1,0 +1,35 @@
+plugins {
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148'
+}
+
+ext.minecraftVersion = '1.20.1'
+ext.loaderName = 'forge'
+apply from: rootProject.file('shared.gradle')
+
+legacyForge {
+    version = '1.20.1-47.4.29'
+    runs {
+        client { client() }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+    mods {
+        beams { sourceSet sourceSets.main }
+    }
+}
+
+jar {
+    manifest.attributes('Implementation-Version': project.version)
+}
+
+repositories {
+    maven { url = 'https://maven.createmod.net' }
+}
+
+dependencies {
+    modCompileOnly('com.simibubi.create:create-1.20.1:6.0.8-289:slim') { transitive = false }
+    modCompileOnly('maven.modrinth:every-compat:Umhk0BTp') { transitive = false }
+    modCompileOnly('maven.modrinth:moonlight:rF6052yd') { transitive = false }
+}
